@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controller\ComplaintController;
 use App\Controller\DefaultController;
 use App\Controller\ProjectController;
 use App\Routing;
@@ -13,6 +14,7 @@ $routing = new Routing();
 // TU BĘDZIEMY DEFINIOWAĆ WSZYSTKIE TRASY WYSTĘPUJĄCE W NASZYM PROJEKCIE
 $routing->get('/projects', ProjectController::class, 'index');
 $routing->get('/projects/{id}', ProjectController::class, 'show');
+$routing->get('/complaints/new', ComplaintController::class, 'create');
 $routing->get('/', DefaultController::class, 'index');
 
 $routeFound = $routing->dispatch(
