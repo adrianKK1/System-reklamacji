@@ -1,0 +1,1153 @@
+/* ==========================================================================
+   R-GOL System Reklamacji — arkusz stylów
+   Tokeny na podstawie wizualizacji Stitch (DESIGN.md)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Tokeny projektu (CSS Custom Properties)
+   Nazwy opisują ROLĘ, nie wygląd. Domyślny motyw jest ciemny — tak jak
+   prototyp. Jasny motyw nadpisuje tylko te role, które się zmieniają.
+   -------------------------------------------------------------------------- */
+:root {
+    color-scheme: dark;
+
+    /* Kolory marki */
+    --color-brand: #70b52c;          /* Pitch Green — główne akcje, aktywne stany */
+    --color-brand-strong: #92da4e;   /* jaśniejszy akcent: tekst/ikony na ciemnym tle */
+    --color-brand-hover: #7dc731;
+    --color-brand-active: #62a025;
+    --color-on-brand: #0d2000;       /* tekst na zielonym tle */
+    --color-brand-soft: rgb(112 181 44 / 0.12); /* tło banerów "sukces" */
+
+    /* Powierzchnie (od najgłębszej do najwyżej położonej) */
+    --color-background: #131313;     /* tło strony */
+    --color-surface-sunken: #0e0e0e; /* sidebar, karty */
+    --color-surface: #1b1b1b;        /* sekcje wewnątrz kart */
+    --color-surface-raised: #2a2a2a; /* pola formularza, chipy */
+    --color-surface-hover: #353535;
+
+    /* Tekst */
+    --color-text: #e2e2e2;
+    --color-text-muted: #c1cab3;
+    --color-text-subtle: #8b947f;
+    --color-heading: #ffffff;
+
+    /* Obramowania */
+    --color-border: #333333;
+    --color-border-subtle: #1f2937;
+
+    /* Semantyka statusów */
+    --color-success: var(--color-brand);
+    --color-warning: #eab308;
+    --color-danger: #ef4444;
+
+    /* Typografia */
+    --font-display: "Oswald", "Arial Narrow", sans-serif; /* nagłówki, etykiety, przyciski */
+    --font-body: "Inter", system-ui, sans-serif;          /* treść i dane */
+    --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+    /* Odstępy */
+    --space-xs: 0.25rem;
+    --space-1: 0.5rem;
+    --space-2: 1rem;
+    --space-3: 1.5rem;
+    --space-4: 2.5rem;
+
+    /* Zaokrąglenia — "kompaktowy, techniczny kontur" */
+    --radius-sm: 0.25rem;
+    --radius: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-full: 9999px;
+
+    /* Efekty */
+    --shadow-card: 0 10px 25px rgb(0 0 0 / 0.35);
+    --glow-brand: 0 0 16px rgb(112 181 44 / 0.4);
+    --focus-ring: 0 0 0 2px var(--color-brand);
+}
+
+/* Jasny motyw — te same role, inne wartości */
+[data-theme="light"] {
+    color-scheme: light;
+
+    --color-brand-strong: #396a00;
+    /* --color-on-brand zostaje ciemny: biały na #70b52c ma za słaby kontrast */
+    --color-brand-soft: rgb(112 181 44 / 0.14);
+    --glow-brand: 0 0 12px rgb(112 181 44 / 0.25);
+
+    --color-background: #f3f4f1;
+    --color-surface-sunken: #ffffff;
+    --color-surface: #f7f8f5;
+    --color-surface-raised: #eceee9;
+    --color-surface-hover: #e1e4dc;
+
+    --color-text: #1b1c1c;
+    --color-text-muted: #454a3f;
+    --color-text-subtle: #6b7263;
+    --color-heading: #000000;
+
+    --color-border: #d4d7cf;
+    --color-border-subtle: #e5e7eb;
+
+    --shadow-card: 0 4px 16px rgb(0 0 0 / 0.06);
+}
+
+/* --------------------------------------------------------------------------
+   2. Reset i box model
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text);
+    background-color: var(--color-background);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* --------------------------------------------------------------------------
+   3. Typografia
+   Oswald (wielkie litery, rozstrzelenie) = nagłówki, etykiety, przyciski.
+   Inter = treść i dane.
+   -------------------------------------------------------------------------- */
+h1,
+h2,
+h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+h1 {
+    font-size: clamp(1.75rem, 4vw + 0.5rem, 2.25rem);
+}
+
+h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+p {
+    margin: 0;
+}
+
+small {
+    font-size: 0.75rem;
+}
+
+/* Linki */
+a {
+    color: var(--color-brand-strong);
+    text-decoration-thickness: 0.12em;
+    text-underline-offset: 0.2em;
+}
+
+a:hover {
+    opacity: 0.85;
+}
+
+/* Fokus z klawiatury — nigdy nie usuwamy go bez zamiennika */
+:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--color-brand) 60%, white);
+    outline-offset: 3px;
+}
+
+/* Kolor natywnych kontrolek (checkbox, radio, date) */
+:root {
+    accent-color: var(--color-brand);
+}
+
+/* --------------------------------------------------------------------------
+   4. Klasy pomocnicze
+   -------------------------------------------------------------------------- */
+
+/* Ukryte wizualnie, ale dostępne dla czytników ekranu */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Link "Przejdź do treści" — pojawia się dopiero po fokusie klawiaturą */
+.skip-link {
+    position: absolute;
+    top: var(--space-1);
+    left: var(--space-1);
+    z-index: 100;
+    padding: var(--space-1) var(--space-2);
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+    border-radius: var(--radius-sm);
+    transform: translateY(-200%);
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+/* Wspólny styl drobnych etykiet (label, legend, dt) */
+.field label,
+.field-label,
+.meta dt,
+.breadcrumb {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   5. Komponenty — wygląd
+   -------------------------------------------------------------------------- */
+
+/* Logo */
+.brand {
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.brand__name {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.brand__accent {
+    color: var(--color-brand-strong);
+}
+
+.brand__tagline {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+.brand__hub {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
+/* Menu główne */
+.main-nav__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.main-nav__link {
+    padding: var(--space-1) var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--color-text-muted);
+    border-radius: var(--radius);
+}
+
+.main-nav__link:hover {
+    opacity: 1;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+}
+
+/* Aktywna strona — styl wynika z atrybutu dostępności, nie z osobnej klasy */
+.main-nav__link[aria-current="page"] {
+    color: var(--color-brand-strong);
+    background-color: var(--color-surface);
+}
+
+/* "Przyjmij reklamację" — główne wezwanie do działania */
+.main-nav__link--cta {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+    box-shadow: var(--glow-brand);
+}
+
+.main-nav__link--cta:hover,
+.main-nav__link--cta[aria-current="page"] {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand-hover);
+}
+
+/* Licznik przy pozycji menu */
+.badge {
+    min-width: 1.5rem;
+    padding: 0 var(--space-1);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+    border-radius: var(--radius-full);
+}
+
+/* Karta statusu punktu */
+.status-card {
+    padding: var(--space-2);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface);
+    border-radius: var(--radius-lg);
+}
+
+.status-card__name {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.status-dot {
+    font-family: var(--font-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-brand-strong);
+}
+
+/* Kropka statusu jako pseudoelement — czysta dekoracja */
+.status-dot::before {
+    content: "";
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.375rem;
+    vertical-align: middle;
+    background-color: currentColor;
+    border-radius: 50%;
+}
+
+/* Górny pasek */
+.topbar__location {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.topbar__link {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    text-decoration: none;
+}
+
+.topbar__link:hover {
+    color: var(--color-text);
+}
+
+.topbar__link--account {
+    padding: var(--space-xs) var(--space-2);
+    font-weight: 600;
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+    border-radius: var(--radius-full);
+}
+
+.topbar__link--account:hover {
+    color: var(--color-on-brand);
+}
+
+/* Karta — podstawowa powierzchnia treści */
+.card {
+    margin: 0;
+    padding: var(--space-3);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+}
+
+/* Fieldset bez domyślnej ramki przeglądarki */
+fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+legend {
+    padding: 0;
+}
+
+/* Tytuł sekcji z zieloną belką jak w prototypie */
+.section-title::before {
+    content: "";
+    display: inline-block;
+    width: 0.625rem;
+    height: 1.5rem;
+    margin-right: var(--space-1);
+    vertical-align: -0.3em;
+    background-color: var(--color-brand-strong);
+    border-radius: var(--radius-sm);
+}
+
+/* Nagłówek formularza */
+.breadcrumb__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.breadcrumb__list li + li::before {
+    content: "/";
+    margin-inline: var(--space-1);
+    color: var(--color-text-subtle);
+}
+
+.breadcrumb [aria-current="page"] {
+    color: var(--color-text);
+}
+
+.page-title__accent {
+    color: var(--color-brand-strong);
+}
+
+.meta {
+    margin: 0;
+}
+
+.meta__item {
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius);
+}
+
+.meta dt {
+    font-size: 0.6875rem;
+}
+
+.meta dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-heading);
+}
+
+.meta__item--protocol dd {
+    font-size: 1.25rem;
+    color: var(--color-brand-strong);
+}
+
+.meta__item--deadline {
+    background-color: var(--color-brand-soft);
+}
+
+.meta__item--deadline dd {
+    color: var(--color-brand-strong);
+}
+
+/* Pola formularza */
+.field :is(input, select, textarea),
+.search__input {
+    width: 100%;
+    min-height: 3rem; /* 48 px — wygodny cel dotyku */
+    padding: 0.75rem var(--space-2);
+    font: inherit;
+    font-weight: 500;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+    border: 1.5px solid transparent;
+    border-radius: var(--radius);
+}
+
+.field textarea {
+    min-height: 7rem;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+::placeholder {
+    color: var(--color-text-subtle);
+    opacity: 1;
+}
+
+.field :is(input, select, textarea):hover,
+.search__input:hover {
+    border-color: var(--color-border);
+}
+
+/* Fokus pola — ostra zielona ramka "bez opóźnienia" */
+.field :is(input, select, textarea):focus-visible,
+.search__input:focus-visible {
+    outline: none;
+    border-color: var(--color-brand);
+    box-shadow: var(--focus-ring);
+}
+
+/* Błąd pokazujemy dopiero po interakcji użytkownika */
+.field :is(input, select, textarea):user-invalid {
+    border-color: var(--color-danger);
+}
+
+.field :is(input, select, textarea):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Modyfikatory pól: ".field .klasa" (0,2,0) wygrywa z ".field :is(input)" (0,1,1) */
+.field .input--price {
+    font-weight: 700;
+    color: var(--color-brand-strong);
+}
+
+.field .input--mono {
+    font-family: var(--font-mono);
+    letter-spacing: 0.05em;
+}
+
+.field .input--upper {
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.field--highlight {
+    padding: var(--space-3);
+    background-color: var(--color-surface);
+    border-radius: var(--radius-lg);
+}
+
+.field--highlight label {
+    color: var(--color-brand-strong);
+}
+
+.field .input--iban {
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    letter-spacing: 0.15em;
+}
+
+/* Wyszukiwarka w pasku */
+.search__input {
+    min-height: 2.25rem;
+    padding-block: 0.375rem;
+    font-size: 0.875rem;
+    background-color: var(--color-surface);
+    border-radius: var(--radius-full);
+}
+
+/* Komunikat statusu — ukryty, dopóki nie ma treści */
+.notice {
+    padding: var(--space-2);
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    background-color: var(--color-brand-soft);
+    border-radius: var(--radius);
+}
+
+.notice:empty {
+    display: none;
+}
+
+.hint {
+    color: var(--color-text-muted);
+}
+
+/* Chipy — radio/checkbox ukryty wizualnie, klikany jest cały label */
+.chip,
+.choice-card {
+    position: relative;
+    padding: var(--space-1) var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius);
+    cursor: pointer;
+    user-select: none;
+}
+
+.chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.chip--toggle::before {
+    content: "+ ";
+    color: var(--color-brand-strong);
+}
+
+.chip:hover,
+.choice-card:hover {
+    color: var(--color-text);
+    background-color: var(--color-surface-hover);
+}
+
+/* Zaznaczony chip: rodzic reaguje na stan dziecka dzięki :has() */
+.chip:has(input:checked),
+.choice-card:has(input:checked) {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+.chip--toggle:has(input:checked)::before {
+    content: "✓ ";
+    color: inherit;
+}
+
+/* Fokus klawiatury na ukrytym inpucie pokazujemy na całym chipie */
+.chip:has(input:focus-visible),
+.choice-card:has(input:focus-visible) {
+    outline: 3px solid color-mix(in srgb, var(--color-brand) 60%, white);
+    outline-offset: 2px;
+}
+
+.choice-card {
+    padding: var(--space-2);
+}
+
+.choice-card input {
+    margin: 0;
+}
+
+/* Przyciski */
+.btn {
+    padding: 0.75rem var(--space-3);
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-align: center;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.btn:hover {
+    opacity: 1;
+}
+
+.btn--primary {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+    box-shadow: var(--glow-brand);
+}
+
+.btn--primary:hover {
+    background-color: var(--color-brand-hover);
+}
+
+.btn--primary:active {
+    background-color: var(--color-brand-active);
+}
+
+.btn--secondary {
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+}
+
+.btn--secondary:hover {
+    background-color: var(--color-surface-hover);
+}
+
+.btn--ghost {
+    color: var(--color-text-muted);
+    background-color: transparent;
+    border-color: var(--color-border);
+}
+
+.btn--ghost:hover {
+    color: var(--color-text);
+    border-color: var(--color-text-muted);
+}
+
+.btn--sm {
+    padding: 0.375rem var(--space-2);
+    font-size: 0.75rem;
+}
+
+.btn--lg {
+    padding: var(--space-2) var(--space-4);
+    font-size: 1.125rem;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* Pasek akcji formularza */
+.form-actions {
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-surface-sunken);
+    border-top: 1px solid var(--color-border-subtle);
+}
+
+.checkbox {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.checkbox input {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+/* ==========================================================================
+   6. Układ — Flexbox (jeden kierunek) i Grid (wiersze + kolumny)
+   Style bazowe = telefon. Szersze układy dochodzą w media queries (sekcja 7).
+   ========================================================================== */
+
+/* --- Szkielet strony: Grid z nazwanymi obszarami --- */
+.app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "sidebar"
+        "topbar"
+        "content";
+    min-height: 100vh;
+}
+
+.sidebar {
+    grid-area: sidebar;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background-color: var(--color-surface-sunken);
+}
+
+.topbar {
+    grid-area: topbar;
+}
+
+.content {
+    grid-area: content;
+    min-width: 0; /* pozwala dzieciom kurczyć się zamiast rozpychać siatkę */
+}
+
+/* --- Sidebar --- */
+.brand {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Menu na telefonie: poziomy pasek przewijany w bok zamiast ucinania */
+.main-nav__list {
+    display: flex;
+    gap: var(--space-xs);
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.main-nav__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    white-space: nowrap;
+}
+
+.main-nav__link--cta {
+    justify-content: center;
+}
+
+.status-card {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+/* --- Górny pasek: Flexbox z zawijaniem --- */
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.topbar__location {
+    flex: 1 1 100%; /* na wąskim ekranie osobny wiersz */
+}
+
+.search {
+    display: flex;
+    flex: 1 1 12rem;
+    gap: var(--space-1);
+}
+
+/* --- Obszar treści --- */
+.content {
+    --page-gutter: var(--space-2); /* odstęp od krawędzi — zmieniany w media queries */
+
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--page-gutter);
+}
+
+/* --- Nagłówek formularza --- */
+.form-hero {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.breadcrumb__list {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+/* Kafelki meta: auto-fit sam dobiera liczbę kolumn do szerokości */
+.meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--space-1);
+}
+
+/* --- Formularz: karty ułożone w siatce --- */
+.complaint-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+/* Sekcja = siatka 6 kolumn; pole decyduje, ile kolumn zajmuje */
+.form-section {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-2);
+    align-content: start;
+}
+
+/* Domyślnie <legend> jest rysowana NA ramce fieldsetu. float wyłącza to
+   zachowanie — legenda staje się zwykłym elementem (w siatce: komórką). */
+.card > legend {
+    float: left;
+    width: 100%;
+}
+
+/* W zwykłym (nie-gridowym) fieldsecie treść musi zejść pod opływaną legendę */
+.card > legend + * {
+    clear: both;
+}
+
+.form-section__legend {
+    padding-bottom: var(--space-1);
+}
+
+/* Na telefonie każde pole zajmuje pełną szerokość */
+.form-section > * {
+    grid-column: 1 / -1;
+}
+
+/* Pole: etykieta nad kontrolką */
+.field {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end; /* pola w jednym rzędzie wyrównane do dołu, nawet gdy etykieta się zawinie */
+    gap: var(--space-xs);
+}
+
+.field-label {
+    margin-bottom: var(--space-1);
+}
+
+/* --- Chipy i karty wyboru --- */
+.chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-1);
+}
+
+.choice-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* --- Przyciski i pasek akcji --- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+}
+
+.checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Sticky (nie absolute!) — pasek zostaje w przepływie, ale przykleja się do dołu */
+.form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--page-gutter)); /* pasek od krawędzi do krawędzi */
+}
+
+.form-actions__buttons {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+/* Na telefonie przyciski rozciągają się na całą szerokość */
+.form-actions__buttons > * {
+    flex: 1 1 auto;
+}
+
+/* ==========================================================================
+   7. Responsywność — mobile first
+   Baza powyżej = telefon. Każde media query tylko ROZSZERZA układ,
+   gdy pojawia się miejsce. Progi w rem skalują się razem z zoomem.
+   ========================================================================== */
+
+/* Telefon: karta statusu zajmowałaby miejsce nad treścią — chowamy ją */
+.status-card {
+    display: none;
+}
+
+/* Treść nie rozlewa się w nieskończoność na bardzo szerokich ekranach */
+.content {
+    grid-template-columns: minmax(0, 90rem);
+    justify-content: center;
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    .content {
+        --page-gutter: var(--space-3);
+    }
+
+    /* Pola zajmują część 6-kolumnowej siatki sekcji */
+    .form-section > .field--third {
+        grid-column: span 2;
+    }
+
+    .form-section > .field--half {
+        grid-column: span 3;
+    }
+
+    .topbar {
+        padding-inline: var(--space-3);
+    }
+
+    .search {
+        flex: 0 1 20rem;
+        margin-right: auto; /* linki konta dosunięte do prawej */
+    }
+
+    /* Pasek akcji: checkbox po lewej, przyciski w rzędzie po prawej */
+    .form-actions {
+        padding-inline: var(--space-3);
+    }
+
+    .form-actions__buttons {
+        flex: 1 1 auto;
+        flex-wrap: nowrap; /* przyciski zostają w rzędzie, długi tekst zawija się w środku */
+        justify-content: flex-end;
+    }
+
+    .form-actions__buttons > * {
+        flex: 0 1 auto;
+    }
+}
+
+/* --- Desktop: od 1024 px --- */
+@media (min-width: 64rem) {
+    /* Szkielet: stały sidebar po lewej, topbar + treść po prawej */
+    .app {
+        grid-template-columns: 16.25rem minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "sidebar topbar"
+            "sidebar content";
+    }
+
+    .sidebar {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        padding: var(--space-3) var(--space-2);
+    }
+
+    .brand {
+        padding-inline: var(--space-1);
+    }
+
+    /* Menu wraca do pionu */
+    .main-nav__list {
+        flex-direction: column;
+        overflow-x: visible;
+    }
+
+    .main-nav__list > li:first-child {
+        margin-bottom: var(--space-2);
+    }
+
+    /* Karta statusu wraca i ląduje na dole sidebara */
+    .status-card {
+        display: grid;
+        margin-top: auto;
+    }
+
+    /* Topbar w jednym rzędzie, przyklejony u góry */
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        flex-wrap: nowrap;
+        min-height: 4rem;
+        background-color: color-mix(in srgb, var(--color-background) 90%, transparent);
+        backdrop-filter: blur(12px);
+    }
+
+    .topbar__location {
+        flex: 1 1 auto;
+    }
+
+    .search {
+        margin-right: 0;
+    }
+
+    /* Nagłówek formularza: okruszki na górze, tytuł po lewej, kafelki po prawej */
+    .form-hero {
+        grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
+        grid-template-areas:
+            "crumb crumb"
+            "title meta";
+        align-items: center;
+        column-gap: var(--space-3);
+    }
+
+    .breadcrumb {
+        grid-area: crumb;
+    }
+
+    .page-title {
+        grid-area: title;
+    }
+
+    .meta {
+        grid-area: meta;
+    }
+
+    .meta__item--protocol {
+        grid-column: 1 / -1;
+    }
+
+    /* Karty 1 i 2 obok siebie w proporcji 5:7 jak w prototypie */
+    .complaint-form {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .complaint-form > * {
+        grid-column: 1 / -1;
+    }
+
+    .complaint-form > .form-section--customer {
+        grid-column: 1;
+    }
+
+    .complaint-form > .form-section--product {
+        grid-column: 2;
+    }
+}
+
+/* ==========================================================================
+   8. Przełącznik motywu i przejścia
+   ========================================================================== */
+
+/* .btn ustawia display: inline-flex, co nadpisałoby domyślne [hidden].
+   Wyższa specyficzność (0,2,0) przywraca ukrycie bez !important. */
+.theme-toggle[hidden] {
+    display: none;
+}
+
+/* Animacje tylko dla osób, które nie wyłączyły ruchu w systemie.
+   Animujemy wyłącznie kolory, tło, ramkę i cień — nie wszystko. */
+@media (prefers-reduced-motion: no-preference) {
+    .btn,
+    .chip,
+    .choice-card,
+    .main-nav__link,
+    .topbar__link,
+    .field :is(input, select, textarea),
+    .search__input {
+        transition:
+            color 150ms ease,
+            background-color 150ms ease,
+            border-color 150ms ease,
+            box-shadow 150ms ease,
+            transform 150ms ease;
+    }
+
+    /* Lekkie uniesienie głównego przycisku (DESIGN.md: "slight upward translation") */
+    .btn--primary:hover {
+        transform: translateY(-1px);
+    }
+
+    .btn--primary:active {
+        transform: none;
+    }
+
+    .skip-link {
+        transition: transform 150ms ease;
+    }
+}
