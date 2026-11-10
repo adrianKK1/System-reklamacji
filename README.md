@@ -4,9 +4,28 @@ Celem tego projektu jest utworznie systemu obsługi reklamacji, który ma zosta�
 
 ## Funkcje
 
-| Obszar | Co robi |
+### Widoki webowe
+
+| Adres | Widok |
 |---|---|
-| Strona startowa | Krótki opis funkcji |
+| `/login` | Logowanie do stanowiska (sklep / rzeczoznawca / administrator) |
+| `/` | Co dziś do zrobienia – pilne terminy i powiadomienia klientów |
+| `/complaints` | Rejestr reklamacji ALP / GROM z filtrami |
+| `/complaints/new` | Formularz przyjęcia nowej reklamacji |
+| `/complaints/{id}/finalize` | Finalizacja reklamacji – rozliczenie i wydanie towaru |
+| `/complaints/{id}/print` | Podgląd protokołu A4 do wydruku |
+| `/reports` | Statystyki, raporty i paczki e-commerce do centrali |
+| `/expert` | Panel rzeczoznawcy – magazyn Gromadzka |
+
+### Widoki mobilne
+
+| Adres | Widok |
+|---|---|
+| `/m/complaints` | Lista reklamacji dla pracownika sklepu |
+| `/m/sms` | Telefon sklepowy – powiadomienia SMS do wysłania |
+| `/m/expert/{id}` | Szybka ocena reklamacji przez rzeczoznawcę |
+| `/status/{id}` | Status reklamacji dla klienta (z kodu QR) |
+| `/status/{id}/decision` | Szczegóły decyzji i instrukcja odbioru dla klienta |
 
 ## Tech stack
 
@@ -22,13 +41,23 @@ Celem tego projektu jest utworznie systemu obsługi reklamacji, który ma zosta�
 git clone https://github.com/adrianKK1/System-reklamacji.git
 cd REPOZYTORIUM
 docker compose up --build -d
+docker compose exec php composer install
 ```
 
 Aplikacja: http://localhost:8080
 
 ## Struktura projektu
 
-Krótki opis najważniejszych katalogów.
+| Katalog | Zawartość |
+|---|---|
+| `public/index.php` | Front controller – definicje tras |
+| `public/views/` | Szablony widoków (`.html.php`) |
+| `public/views/layouts/` | Wspólne układy: `store` (panel sklepu), `expert` (panel GROM), `base` |
+| `public/views/mobile/` | Szablony widoków mobilnych |
+| `src/Routing.php` | Router (`App\Routing`) |
+| `src/controllers/` | Kontrolery (`App\Controller`) |
+| `src/Repository/` | Dostęp do danych (`App\Repository`) – na razie dane przykładowe |
+| `docker/` | Pliki Dockerfile i konfiguracja Nginx / PostgreSQL |
 
 ## Zasady developmentu
 

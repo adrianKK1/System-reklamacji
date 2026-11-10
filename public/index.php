@@ -3,19 +3,36 @@
 declare(strict_types=1);
 
 use App\Controller\ComplaintController;
+use App\Controller\CustomerController;
 use App\Controller\DefaultController;
-use App\Controller\ProjectController;
+use App\Controller\ExpertController;
+use App\Controller\NotificationController;
+use App\Controller\ReportController;
+use App\Controller\SecurityController;
 use App\Routing;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
 $routing = new Routing();
 
-// TU BĘDZIEMY DEFINIOWAĆ WSZYSTKIE TRASY WYSTĘPUJĄCE W NASZYM PROJEKCIE
-$routing->get('/projects', ProjectController::class, 'index');
-$routing->get('/projects/{id}', ProjectController::class, 'show');
-$routing->get('/complaints/new', ComplaintController::class, 'create');
+// Panel sklepu ALP (widoki webowe)
 $routing->get('/', DefaultController::class, 'index');
+$routing->get('/login', SecurityController::class, 'login');
+$routing->get('/complaints', ComplaintController::class, 'index');
+$routing->get('/complaints/new', ComplaintController::class, 'create');
+$routing->get('/complaints/{id}/finalize', ComplaintController::class, 'finalize');
+$routing->get('/complaints/{id}/print', ComplaintController::class, 'print');
+$routing->get('/reports', ReportController::class, 'index');
+
+// Panel rzeczoznawcy GROM (widok webowy)
+$routing->get('/expert', ExpertController::class, 'index');
+
+// Widoki mobilne
+$routing->get('/m/complaints', ComplaintController::class, 'mobileIndex');
+$routing->get('/m/sms', NotificationController::class, 'sms');
+$routing->get('/m/expert/{id}', ExpertController::class, 'mobileVerdict');
+$routing->get('/status/{id}', CustomerController::class, 'status');
+$routing->get('/status/{id}/decision', CustomerController::class, 'decision');
 
 $routeFound = $routing->dispatch(
     $_SERVER['REQUEST_METHOD'],
@@ -23,6 +40,5 @@ $routeFound = $routing->dispatch(
 );
 
 if (!$routeFound) {
-    http_response_code(404);
     (new DefaultController())->notFound();
 }

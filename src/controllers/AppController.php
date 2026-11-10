@@ -6,7 +6,36 @@ namespace App\Controller;
 
 abstract class AppController
 {
-    protected function render(string $template, array $variables = []): void
+    /**
+     * Renderuje widok. Jeśli podano layout, widok trafia do niego jako zmienna $content.
+     */
+    protected function render(string $template, array $variables = [], ?string $layout = null): void
+    {
+        $content = $this->renderToString($template, $variables);
+
+        if ($layout === null) {
+            echo $content;
+            return;
+        }
+
+        echo $this->renderToString('layouts/' . $layout, ['content' => $content] + $variables);
+    }
+
+    protected function renderNotFound(): void
+    {
+        http_response_code(404);
+        $this->render('not-found', ['pageTitle' => 'Nie znaleziono strony'], 'base');
+    }
+
+    /**
+     * Skrót do bezpiecznego wypisywania danych w widokach: <?= $this->e($value) ?>
+     */
+    protected function e(mixed $value): string
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
+
+    private function renderToString(string $template, array $variables): string
     {
         $templatePath = dirname(__DIR__, 2) . '/public/views/' . $template . '.html.php';
 
@@ -15,6 +44,15 @@ abstract class AppController
         }
 
         extract($variables, EXTR_SKIP);
-        require $templatePath;
+
+        ob_start();
+        try {
+            require $templatePath;
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        return (string) ob_get_clean();
     }
 }
