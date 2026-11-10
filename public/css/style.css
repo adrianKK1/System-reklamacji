@@ -722,3 +722,225 @@ legend {
     width: 1.125rem;
     height: 1.125rem;
 }
+
+/* ==========================================================================
+   6. Układ — Flexbox (jeden kierunek) i Grid (wiersze + kolumny)
+   Style bazowe = telefon. Szersze układy dochodzą w media queries (sekcja 7).
+   ========================================================================== */
+
+/* --- Szkielet strony: Grid z nazwanymi obszarami --- */
+.app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "sidebar"
+        "topbar"
+        "content";
+    min-height: 100vh;
+}
+
+.sidebar {
+    grid-area: sidebar;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background-color: var(--color-surface-sunken);
+}
+
+.topbar {
+    grid-area: topbar;
+}
+
+.content {
+    grid-area: content;
+    min-width: 0; /* pozwala dzieciom kurczyć się zamiast rozpychać siatkę */
+}
+
+/* --- Sidebar --- */
+.brand {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Menu na telefonie: poziomy pasek przewijany w bok zamiast ucinania */
+.main-nav__list {
+    display: flex;
+    gap: var(--space-xs);
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.main-nav__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    white-space: nowrap;
+}
+
+.main-nav__link--cta {
+    justify-content: center;
+}
+
+.status-card {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+/* --- Górny pasek: Flexbox z zawijaniem --- */
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.topbar__location {
+    flex: 1 1 100%; /* na wąskim ekranie osobny wiersz */
+}
+
+.search {
+    display: flex;
+    flex: 1 1 12rem;
+    gap: var(--space-1);
+}
+
+/* --- Obszar treści --- */
+.content {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--space-2);
+}
+
+/* --- Nagłówek formularza --- */
+.form-hero {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.breadcrumb__list {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+/* Kafelki meta: auto-fit sam dobiera liczbę kolumn do szerokości */
+.meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--space-1);
+}
+
+/* --- Formularz: karty ułożone w siatce --- */
+.complaint-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+/* Sekcja = siatka 6 kolumn; pole decyduje, ile kolumn zajmuje */
+.form-section {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-2);
+    align-content: start;
+}
+
+/* Domyślnie <legend> jest rysowana NA ramce fieldsetu. float wyłącza to
+   zachowanie — legenda staje się zwykłym elementem (w siatce: komórką). */
+.card > legend {
+    float: left;
+    width: 100%;
+}
+
+/* W zwykłym (nie-gridowym) fieldsecie treść musi zejść pod opływaną legendę */
+.card > legend + * {
+    clear: both;
+}
+
+.form-section__legend {
+    padding-bottom: var(--space-1);
+}
+
+/* Na telefonie każde pole zajmuje pełną szerokość */
+.form-section > * {
+    grid-column: 1 / -1;
+}
+
+/* Pole: etykieta nad kontrolką */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.field-label {
+    margin-bottom: var(--space-1);
+}
+
+/* --- Chipy i karty wyboru --- */
+.chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-1);
+}
+
+.choice-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* --- Przyciski i pasek akcji --- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+}
+
+.checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Sticky (nie absolute!) — pasek zostaje w przepływie, ale przykleja się do dołu */
+.form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--space-2));
+}
+
+.form-actions__buttons {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+/* Na telefonie przyciski rozciągają się na całą szerokość */
+.form-actions__buttons > * {
+    flex: 1 1 auto;
+}
