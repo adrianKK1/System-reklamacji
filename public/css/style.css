@@ -2638,3 +2638,262 @@ legend {
         padding: var(--space-3);
     }
 }
+
+/* ==========================================================================
+   14. Logowanie i strona 404 (layout "base")
+   ========================================================================== */
+
+/* --- Szkielet: na telefonie jedna kolumna, na desktopie panel marki po lewej --- */
+.login {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "hero"
+        "panel"
+        "footer";
+    /* Wolne miejsce do wysokości ekranu trafia do ostatniego wiersza, nie do wszystkich */
+    grid-template-rows: auto auto 1fr;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+/* --- Panel marki: zawsze ciemny, także w jasnym motywie ---
+   Zmienne CSS dziedziczą się w dół drzewa, więc nadpisanie ich tutaj
+   zmienia kolory tylko w tym fragmencie strony. */
+.login__hero {
+    --color-heading: #ffffff;
+    --color-text: #e2e2e2;
+    --color-text-muted: #c1cab3;
+    --color-surface-raised: #2a2a2a;
+    --color-brand-strong: #92da4e;
+
+    grid-area: hero;
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2);
+    color: var(--color-text);
+    background:
+        radial-gradient(circle at 20% 110%, rgb(112 181 44 / 0.25), transparent 60%),
+        #0a0a0a;
+}
+
+.login__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.login__title {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.login__logo {
+    font-size: clamp(2.5rem, 6vw + 1rem, 4rem);
+    letter-spacing: -0.01em;
+}
+
+.login__subtitle {
+    font-size: clamp(1.25rem, 2vw + 0.75rem, 2rem);
+}
+
+.login__places {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-muted);
+}
+
+.login__places li::before {
+    content: "■ ";
+    color: var(--color-brand-strong);
+}
+
+/* Dekoracyjne "boisko" z gradientów, dopóki nie ma zdjęcia salonu */
+.login__photo {
+    position: relative;
+    display: none; /* na telefonie zajmowałoby za dużo miejsca nad formularzem */
+    aspect-ratio: 16 / 9;
+    margin: 0;
+    overflow: hidden;
+    background:
+        linear-gradient(to top, #000 0%, transparent 60%),
+        repeating-linear-gradient(90deg, #13240a 0 3rem, #182e0d 3rem 6rem);
+    border: 1px solid #2a2a2a;
+    border-radius: var(--radius-lg);
+}
+
+/* Linia środkowa i koło środkowe boiska */
+.login__photo::before,
+.login__photo::after {
+    content: "";
+    position: absolute;
+    border: 2px solid rgb(255 255 255 / 0.18);
+}
+
+.login__photo::before {
+    inset: 0 50%;
+    border-width: 0 0 0 2px;
+}
+
+.login__photo::after {
+    top: 50%;
+    left: 50%;
+    width: 30%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.login__caption {
+    position: absolute;
+    inset: auto var(--space-2) var(--space-2);
+    z-index: 1;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+/* --- Panel formularza --- */
+.login__panel {
+    grid-area: panel;
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: 36rem;
+    margin-inline: auto;
+    padding: var(--space-3) var(--space-2);
+}
+
+.login__terminal {
+    justify-self: start;
+}
+
+.login__heading {
+    font-size: clamp(1.75rem, 3vw + 0.75rem, 2.5rem);
+    font-weight: 700;
+}
+
+.login-form {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-1);
+}
+
+/* Karta opcji z opisem ZAWSZE pod tytułem (nadpisuje układ z sekcji 12) */
+.option-card--stacked {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "radio label"
+        ".     note";
+    padding-block: var(--space-2);
+}
+
+.option-card--stacked .option-card__note {
+    max-width: none;
+    font-family: var(--font-body);
+    letter-spacing: 0;
+    text-align: left;
+    color: var(--color-text-muted);
+}
+
+.option-card__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.option-card__title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.option-card--stacked:has(input:checked) .label {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+.login__footer {
+    grid-area: footer;
+    display: grid;
+    align-content: start;
+    gap: var(--space-xs);
+    justify-items: center;
+    max-width: 36rem;
+    margin: 0 auto var(--space-3);
+    padding: var(--space-2);
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--color-text-subtle);
+}
+
+/* --- Strona 404 --- */
+.not-found {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: var(--space-2);
+}
+
+.not-found__card {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    width: min(32rem, 100%);
+    text-align: center;
+}
+
+.not-found__code {
+    font-size: clamp(5rem, 15vw, 8rem);
+    color: var(--color-brand-strong);
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    .login__hero {
+        padding: var(--space-4) var(--space-3);
+    }
+
+    .login__panel {
+        padding: var(--space-4) var(--space-3) var(--space-3);
+    }
+}
+
+/* --- Desktop: od 1024 px — ekran dzielony --- */
+@media (min-width: 64rem) {
+    .login {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        grid-template-rows: 1fr auto;
+        grid-template-areas:
+            "hero panel"
+            "hero footer";
+    }
+
+    .login__hero {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100dvh;
+        align-content: center;
+        padding-inline: var(--space-4);
+    }
+
+    .login__photo {
+        display: block;
+    }
+
+    .login__panel {
+        align-content: center;
+    }
+}
