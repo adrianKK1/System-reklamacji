@@ -810,10 +810,12 @@ legend {
 
 /* --- Obszar treści --- */
 .content {
+    --page-gutter: var(--space-2); /* odstęp od krawędzi — zmieniany w media queries */
+
     display: grid;
     align-content: start;
     gap: var(--space-3);
-    padding: var(--space-2);
+    padding: var(--page-gutter);
 }
 
 /* --- Nagłówek formularza --- */
@@ -874,6 +876,7 @@ legend {
 .field {
     display: flex;
     flex-direction: column;
+    justify-content: flex-end; /* pola w jednym rzędzie wyrównane do dołu, nawet gdy etykieta się zawinie */
     gap: var(--space-xs);
 }
 
@@ -930,7 +933,7 @@ legend {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    margin-inline: calc(-1 * var(--space-2));
+    margin-inline: calc(-1 * var(--page-gutter)); /* pasek od krawędzi do krawędzi */
 }
 
 .form-actions__buttons {
@@ -943,4 +946,165 @@ legend {
 /* Na telefonie przyciski rozciągają się na całą szerokość */
 .form-actions__buttons > * {
     flex: 1 1 auto;
+}
+
+/* ==========================================================================
+   7. Responsywność — mobile first
+   Baza powyżej = telefon. Każde media query tylko ROZSZERZA układ,
+   gdy pojawia się miejsce. Progi w rem skalują się razem z zoomem.
+   ========================================================================== */
+
+/* Telefon: karta statusu zajmowałaby miejsce nad treścią — chowamy ją */
+.status-card {
+    display: none;
+}
+
+/* Treść nie rozlewa się w nieskończoność na bardzo szerokich ekranach */
+.content {
+    grid-template-columns: minmax(0, 90rem);
+    justify-content: center;
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    .content {
+        --page-gutter: var(--space-3);
+    }
+
+    /* Pola zajmują część 6-kolumnowej siatki sekcji */
+    .form-section > .field--third {
+        grid-column: span 2;
+    }
+
+    .form-section > .field--half {
+        grid-column: span 3;
+    }
+
+    .topbar {
+        padding-inline: var(--space-3);
+    }
+
+    .search {
+        flex: 0 1 20rem;
+        margin-right: auto; /* linki konta dosunięte do prawej */
+    }
+
+    /* Pasek akcji: checkbox po lewej, przyciski w rzędzie po prawej */
+    .form-actions {
+        padding-inline: var(--space-3);
+    }
+
+    .form-actions__buttons {
+        flex: 1 1 auto;
+        flex-wrap: nowrap; /* przyciski zostają w rzędzie, długi tekst zawija się w środku */
+        justify-content: flex-end;
+    }
+
+    .form-actions__buttons > * {
+        flex: 0 1 auto;
+    }
+}
+
+/* --- Desktop: od 1024 px --- */
+@media (min-width: 64rem) {
+    /* Szkielet: stały sidebar po lewej, topbar + treść po prawej */
+    .app {
+        grid-template-columns: 16.25rem minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "sidebar topbar"
+            "sidebar content";
+    }
+
+    .sidebar {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        padding: var(--space-3) var(--space-2);
+    }
+
+    .brand {
+        padding-inline: var(--space-1);
+    }
+
+    /* Menu wraca do pionu */
+    .main-nav__list {
+        flex-direction: column;
+        overflow-x: visible;
+    }
+
+    .main-nav__list > li:first-child {
+        margin-bottom: var(--space-2);
+    }
+
+    /* Karta statusu wraca i ląduje na dole sidebara */
+    .status-card {
+        display: grid;
+        margin-top: auto;
+    }
+
+    /* Topbar w jednym rzędzie, przyklejony u góry */
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        flex-wrap: nowrap;
+        min-height: 4rem;
+        background-color: color-mix(in srgb, var(--color-background) 90%, transparent);
+        backdrop-filter: blur(12px);
+    }
+
+    .topbar__location {
+        flex: 1 1 auto;
+    }
+
+    .search {
+        margin-right: 0;
+    }
+
+    /* Nagłówek formularza: okruszki na górze, tytuł po lewej, kafelki po prawej */
+    .form-hero {
+        grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
+        grid-template-areas:
+            "crumb crumb"
+            "title meta";
+        align-items: center;
+        column-gap: var(--space-3);
+    }
+
+    .breadcrumb {
+        grid-area: crumb;
+    }
+
+    .page-title {
+        grid-area: title;
+    }
+
+    .meta {
+        grid-area: meta;
+    }
+
+    .meta__item--protocol {
+        grid-column: 1 / -1;
+    }
+
+    /* Karty 1 i 2 obok siebie w proporcji 5:7 jak w prototypie */
+    .complaint-form {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .complaint-form > * {
+        grid-column: 1 / -1;
+    }
+
+    .complaint-form > .form-section--customer {
+        grid-column: 1;
+    }
+
+    .complaint-form > .form-section--product {
+        grid-column: 2;
+    }
 }
