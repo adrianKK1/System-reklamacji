@@ -262,10 +262,10 @@ final class FakeComplaintRepository
     public function expertKpis(): array
     {
         return [
-            ['label' => 'Pilne do rozpatrzenia dziś', 'value' => 2, 'note' => 'Przekazanie kurierowi do ALP < 12:00'],
-            ['label' => 'W kolejce (Gromadzka)', 'value' => 9, 'note' => 'Średni czas analizy: 1,4 dnia'],
-            ['label' => 'U szewca (w naprawie)', 'value' => 4, 'note' => 'Grzegórzki Hub – klejenie / szycie'],
-            ['label' => 'Zwrócone do ALP dziś', 'value' => 6, 'note' => 'Przekazano z orzeczeniem eksperta'],
+            ['label' => 'Pilne do rozpatrzenia dziś', 'value' => 2, 'note' => 'Przekazanie kurierowi do ALP < 12:00', 'tone' => 'danger'],
+            ['label' => 'W kolejce (Gromadzka)', 'value' => 9, 'note' => 'Średni czas analizy: 1,4 dnia', 'tone' => 'success'],
+            ['label' => 'U szewca (w naprawie)', 'value' => 4, 'note' => 'Grzegórzki Hub – klejenie / szycie', 'tone' => null],
+            ['label' => 'Zwrócone do ALP dziś', 'value' => 6, 'note' => 'Przekazano z orzeczeniem eksperta', 'tone' => 'success'],
         ];
     }
 

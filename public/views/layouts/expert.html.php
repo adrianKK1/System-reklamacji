@@ -19,51 +19,58 @@ $navItems = [
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/theme.js"></script>
 </head>
-<body>
-    <header>
-        <a href="/expert">
-            <strong>R-GOL Reklamacje</strong>
-            <span><?= $this->e($warehouse['code']) ?></span>
+<body class="app">
+    <a class="skip-link" href="#main">Przejdź do treści</a>
+
+    <!-- Ta sama struktura co layout "store" — siatka .app działa bez zmian -->
+    <div class="sidebar">
+        <a class="brand" href="/expert">
+            <strong class="brand__name">R-GOL<span class="brand__accent"> Reklamacje</span></strong>
+            <span class="brand__tagline">Panel eksperta / Hub Kraków</span>
+            <span class="brand__hub"><?= $this->e($warehouse['code']) ?></span>
         </a>
 
-        <nav aria-label="Ścieżka nawigacji">
-            <ol>
+        <nav class="main-nav" aria-label="Panel eksperta / Hub Kraków">
+            <ul class="main-nav__list main-nav__list--plain">
+                <?php foreach ($navItems as $key => $item): ?>
+                    <li>
+                        <a class="main-nav__link" href="<?= $this->e($item['href']) ?>"<?= $activeNav === $key ? ' aria-current="page"' : '' ?>>
+                            <?= $this->e($item['label']) ?>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
+
+        <aside class="status-card" aria-label="Status systemu">
+            <p class="status-card__state">Status systemu: <strong class="status-dot">online</strong> • live feed</p>
+            <p class="status-card__name"><strong>Rzeczoznawca (GROM)</strong></p>
+            <p class="status-card__meta"><?= $this->e($warehouse['name']) ?> <?= $this->e($warehouse['code']) ?></p>
+        </aside>
+    </div>
+
+    <header class="topbar">
+        <nav class="breadcrumb topbar__location" aria-label="Ścieżka nawigacji">
+            <ol class="breadcrumb__list">
                 <li>Panel rzeczoznawcy</li>
                 <li aria-current="page"><?= $this->e($warehouse['name']) ?> (<?= $this->e($warehouse['code']) ?>)</li>
             </ol>
         </nav>
 
-        <p>Optima sync: <strong>live</strong></p>
+        <p class="live-badge">Optima sync: <strong class="status-dot">live</strong></p>
 
-        <form action="/expert" method="get" role="search">
-            <label for="expert-search">Szukaj reklamacji, kodu kreskowego, SKU</label>
-            <input type="search" id="expert-search" name="q">
-            <button type="submit">Szukaj</button>
+        <form class="search" action="/expert" method="get" role="search">
+            <label class="visually-hidden" for="expert-search">Szukaj reklamacji, kodu kreskowego, SKU</label>
+            <input class="search__input" type="search" id="expert-search" name="q" placeholder="Szukaj reklamacji, kodu, SKU…">
+            <button class="btn btn--ghost btn--sm" type="submit">Szukaj</button>
         </form>
 
-        <a href="/notifications">Powiadomienia</a>
-        <a href="/login">Moje konto</a>
+        <button class="btn btn--ghost btn--sm theme-toggle" type="button" data-theme-toggle hidden>Motyw jasny</button>
+        <a class="topbar__link" href="/notifications">Powiadomienia</a>
+        <a class="topbar__link topbar__link--account" href="/login">Moje konto</a>
     </header>
 
-    <nav aria-label="Panel eksperta / Hub Kraków">
-        <ul>
-            <?php foreach ($navItems as $key => $item): ?>
-                <li>
-                    <a href="<?= $this->e($item['href']) ?>"<?= $activeNav === $key ? ' aria-current="page"' : '' ?>>
-                        <?= $this->e($item['label']) ?>
-                    </a>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    </nav>
-
-    <aside aria-label="Status systemu">
-        <p>Status systemu: <strong>online</strong> • live feed</p>
-        <p><strong>Rzeczoznawca (GROM)</strong></p>
-        <p><?= $this->e($warehouse['name']) ?> <?= $this->e($warehouse['code']) ?></p>
-    </aside>
-
-    <main>
+    <main class="content" id="main">
 <?= $content ?>
     </main>
 </body>

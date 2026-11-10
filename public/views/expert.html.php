@@ -1,177 +1,218 @@
 <?php
 $customer = $current['customer'];
 $product = $current['product'];
+// Dodatkowa klasa karty wyniku (prezentacja, więc mapowanie zostaje w widoku)
+$verdictModifiers = ['rejected' => ' choice-card--danger'];
 ?>
-        <h1>Panel rzeczoznawcy — <?= $this->e($warehouse['name']) ?></h1>
+        <header class="page-header">
+            <h1 class="page-title">Panel rzeczoznawcy <span class="page-title__accent">— <?= $this->e($warehouse['name']) ?></span></h1>
+        </header>
 
         <section aria-labelledby="expert-kpi">
-            <h2 id="expert-kpi">Stan kolejki</h2>
-            <ul>
+            <h2 class="visually-hidden" id="expert-kpi">Stan kolejki</h2>
+            <ul class="stats stats--accent">
                 <?php foreach ($kpis as $kpi): ?>
                     <li>
-                        <article>
-                            <h3><?= $this->e($kpi['label']) ?></h3>
-                            <p><strong><?= (int) $kpi['value'] ?></strong></p>
-                            <p><?= $this->e($kpi['note']) ?></p>
+                        <article class="stat<?= $kpi['tone'] !== null ? ' stat--' . $this->e($kpi['tone']) : '' ?>">
+                            <h3 class="stat__label"><?= $this->e($kpi['label']) ?></h3>
+                            <p class="stat__value"><strong><?= (int) $kpi['value'] ?></strong></p>
+                            <p class="stat__hint"><?= $this->e($kpi['note']) ?></p>
                         </article>
                     </li>
                 <?php endforeach; ?>
             </ul>
         </section>
 
-        <section aria-labelledby="priority-heading">
-            <header>
-                <h2 id="priority-heading">Priorytet na dziś: jutro lub dziś mija 14 dni!</h2>
-                <p>
-                    Rzeczoznawca ocenia rano – wewnętrzny transport kurierski do salonu R-GOL Kraków ALP
-                    (Aleja Pokoju) wyjeżdża o godz. <time>13:00</time>.
-                </p>
-                <p role="alert">2 zgłoszenia wymagają decyzji przed godz. 12:00</p>
+        <section class="card priority" aria-labelledby="priority-heading">
+            <header class="section-header">
+                <div>
+                    <h2 class="priority__title" id="priority-heading">Priorytet na dziś: jutro lub dziś mija 14 dni!</h2>
+                    <p class="hint">
+                        Rzeczoznawca ocenia rano – wewnętrzny transport kurierski do salonu R-GOL Kraków ALP
+                        (Aleja Pokoju) wyjeżdża o godz. <time>13:00</time>.
+                    </p>
+                </div>
+                <p class="tag tag--danger tag--multiline" role="alert">2 zgłoszenia wymagają decyzji przed godz. 12:00</p>
             </header>
 
-            <article aria-labelledby="current-complaint">
-                <header>
-                    <h3 id="current-complaint">Protokół: <?= $this->e($current['number']) ?></h3>
-                    <p>Salon R-GOL Kraków (Aleja Pokoju 44)</p>
-                    <p>
-                        Termin UOKiK:
-                        <time datetime="<?= $current['deadline']->format('Y-m-d') ?>"><?= $current['deadline']->format('d.m.Y') ?></time>
-                        • Kolejka: pilna #1
+            <article class="case" aria-labelledby="current-complaint">
+                <header class="case__header">
+                    <h3 class="case__number" id="current-complaint">Protokół: <?= $this->e($current['number']) ?></h3>
+                    <p class="label">Salon R-GOL Kraków (Aleja Pokoju 44)</p>
+                    <p class="case__deadline">
+                        <span class="tag tag--danger">
+                            Termin UOKiK:
+                            <time datetime="<?= $current['deadline']->format('Y-m-d') ?>"><?= $current['deadline']->format('d.m.Y') ?></time>
+                        </span>
+                        <span class="label">Kolejka: pilna #1</span>
                     </p>
                 </header>
 
-                <section aria-labelledby="metrics-heading">
-                    <h4 id="metrics-heading">Metryka zgłoszenia reklamacyjnego</h4>
-                    <dl>
-                        <dt>Model obuwia</dt>
-                        <dd><?= $this->e($product['name']) ?></dd>
-                        <dt>Rozmiar</dt>
-                        <dd><?= $this->e($product['size']) ?></dd>
-                        <dt>SKU</dt>
-                        <dd><?= $this->e($product['code']) ?></dd>
-                        <dt>Cena</dt>
-                        <dd><?= number_format($product['price'], 2, ',', ' ') ?> PLN</dd>
-                        <dt>Zgłaszający</dt>
-                        <dd><?= $this->e($customer['name']) ?>, <?= $this->e($customer['phone']) ?></dd>
-                        <dt>Przyjęto w salonie ALP</dt>
-                        <dd><time datetime="<?= $current['receivedAt']->format('Y-m-d\TH:i') ?>"><?= $current['receivedAt']->format('d.m.Y, H:i') ?></time></dd>
-                        <dt>Data i dowód zakupu</dt>
-                        <dd><?= (new DateTimeImmutable($product['purchaseDate']))->format('d.m.Y') ?>, <?= $this->e($product['receipt']) ?></dd>
-                        <dt>Żądanie klienta</dt>
-                        <dd><?= $this->e($current['claimType']) ?></dd>
-                    </dl>
+                <div class="case__body">
+                    <section class="case__metrics" aria-labelledby="metrics-heading">
+                        <h4 class="subheading" id="metrics-heading">Metryka zgłoszenia reklamacyjnego</h4>
+                        <dl class="summary-card__facts">
+                            <div class="summary-card__fact summary-card__fact--wide">
+                                <dt>Model obuwia</dt>
+                                <dd class="case__model"><?= $this->e($product['name']) ?></dd>
+                            </div>
+                            <div class="summary-card__fact">
+                                <dt>Rozmiar</dt>
+                                <dd><?= $this->e($product['size']) ?></dd>
+                            </div>
+                            <div class="summary-card__fact">
+                                <dt>SKU</dt>
+                                <dd><?= $this->e($product['code']) ?></dd>
+                            </div>
+                            <div class="summary-card__fact">
+                                <dt>Cena</dt>
+                                <dd><?= number_format($product['price'], 2, ',', ' ') ?> PLN</dd>
+                            </div>
+                            <div class="summary-card__fact">
+                                <dt>Zgłaszający</dt>
+                                <dd><?= $this->e($customer['name']) ?> <small><?= $this->e($customer['phone']) ?></small></dd>
+                            </div>
+                            <div class="summary-card__fact">
+                                <dt>Przyjęto w salonie ALP</dt>
+                                <dd><time datetime="<?= $current['receivedAt']->format('Y-m-d\TH:i') ?>"><?= $current['receivedAt']->format('d.m.Y, H:i') ?></time></dd>
+                            </div>
+                            <div class="summary-card__fact">
+                                <dt>Data i dowód zakupu</dt>
+                                <dd><?= (new DateTimeImmutable($product['purchaseDate']))->format('d.m.Y') ?> <small><?= $this->e($product['receipt']) ?></small></dd>
+                            </div>
+                            <div class="summary-card__fact summary-card__fact--wide">
+                                <dt>Żądanie klienta</dt>
+                                <dd><?= $this->e($current['claimType']) ?></dd>
+                            </div>
+                        </dl>
 
-                    <h5>Opis uszkodzenia zgłoszony przez klienta w sklepie</h5>
-                    <blockquote><p><?= $this->e($current['damage']) ?></p></blockquote>
+                        <h5 class="subheading">Opis uszkodzenia zgłoszony przez klienta w sklepie</h5>
+                        <blockquote class="quote"><p><?= $this->e($current['damage']) ?></p></blockquote>
 
-                    <h5>Zdjęcia wady z salonu (3 załączniki)</h5>
-                    <!-- TODO: miniatury zdjęć wczytywane z bazy (public/uploads) -->
-                    <ul>
-                        <li><a href="#photo-1">#1 Czub</a></li>
-                        <li><a href="#photo-2">#2 Kołek</a></li>
-                        <li><a href="#photo-3">#3 Profil</a></li>
-                    </ul>
-                </section>
+                        <h5 class="subheading">Zdjęcia wady z salonu (3 załączniki)</h5>
+                        <!-- TODO: miniatury zdjęć wczytywane z bazy (public/uploads) -->
+                        <ul class="chip-group photo-list">
+                            <li><a class="chip" href="#photo-1">#1 Czub</a></li>
+                            <li><a class="chip" href="#photo-2">#2 Kołek</a></li>
+                            <li><a class="chip" href="#photo-3">#3 Profil</a></li>
+                        </ul>
+                    </section>
 
-                <section aria-labelledby="decision-heading">
-                    <h4 id="decision-heading">Decyzja i protokół rzeczoznawcy (GROM) <small>Wymóg formalny art. 7a</small></h4>
+                    <section class="panel case__decision" aria-labelledby="decision-heading">
+                        <h4 class="section-title" id="decision-heading">Decyzja i protokół rzeczoznawcy (GROM) <small class="label">Wymóg formalny art. 7a</small></h4>
 
-                    <form action="/expert/<?= (int) $current['id'] ?>/verdict" method="post">
-                        <fieldset>
-                            <legend>Wynik orzeczenia merytorycznego</legend>
-                            <?php foreach ($verdicts as $value => $verdict): ?>
-                                <label>
-                                    <input type="radio" name="verdict" value="<?= $this->e($value) ?>" required>
-                                    <?= $this->e($verdict['label']) ?>
-                                </label>
-                            <?php endforeach; ?>
-                        </fieldset>
+                        <form class="decision-form" action="/expert/<?= (int) $current['id'] ?>/verdict" method="post">
+                            <fieldset>
+                                <legend class="field-label">Wynik orzeczenia merytorycznego</legend>
+                                <div class="choice-grid">
+                                    <?php foreach ($verdicts as $value => $verdict): ?>
+                                        <label class="choice-card<?= $verdictModifiers[$value] ?? '' ?>">
+                                            <input type="radio" name="verdict" value="<?= $this->e($value) ?>" required>
+                                            <?= $this->e($verdict['label']) ?>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </fieldset>
 
-                        <p>
-                            <label for="decided-at">Rozpatrzono dnia</label>
-                            <input type="date" id="decided-at" name="decided_at" value="<?= $today->format('Y-m-d') ?>" required>
-                        </p>
-                        <p>
-                            <label for="returned-at">Zwrócono dnia (transport do salonu ALP)</label>
-                            <input type="date" id="returned-at" name="returned_at" value="<?= $today->format('Y-m-d') ?>">
-                        </p>
+                            <div class="field-row">
+                                <p class="field">
+                                    <label for="decided-at">Rozpatrzono dnia</label>
+                                    <input type="date" id="decided-at" name="decided_at" value="<?= $today->format('Y-m-d') ?>" required>
+                                </p>
+                                <p class="field">
+                                    <label for="returned-at">Zwrócono dnia (transport do salonu ALP)</label>
+                                    <input type="date" id="returned-at" name="returned_at" value="<?= $today->format('Y-m-d') ?>">
+                                </p>
+                            </div>
 
-                        <fieldset>
-                            <legend>Procedura serwisowa: szewc Grzegórzki (KRK-REP) <small>opcjonalne</small></legend>
-                            <p>
-                                <label for="repair-sent">Data przekazania do szewca</label>
-                                <input type="date" id="repair-sent" name="repair_sent_at">
+                            <fieldset class="panel panel--inset">
+                                <legend class="field-label">Procedura serwisowa: szewc Grzegórzki (KRK-REP) <small class="label">opcjonalne</small></legend>
+                                <div class="field-row">
+                                    <p class="field">
+                                        <label for="repair-sent">Data przekazania do szewca</label>
+                                        <input type="date" id="repair-sent" name="repair_sent_at">
+                                    </p>
+                                    <p class="field">
+                                        <label for="repair-returned">Data odbioru od szewca</label>
+                                        <input type="date" id="repair-returned" name="repair_returned_at">
+                                    </p>
+                                </div>
+                                <p class="hint"><small>Wypełnij wyłącznie w przypadku wyboru statusu „Naprawa u szewca”. Czas standardowej naprawy w punkcie partnerskim wynosi do 48h roboczych.</small></p>
+                            </fieldset>
+
+                            <p class="field">
+                                <label for="justification">Informacje dodatkowe / uzasadnienie decyzji dla klienta i salonu</label>
+                                <textarea id="justification" name="justification" rows="4"></textarea>
                             </p>
-                            <p>
-                                <label for="repair-returned">Data odbioru od szewca</label>
-                                <input type="date" id="repair-returned" name="repair_returned_at">
-                            </p>
-                            <p><small>Wypełnij wyłącznie w przypadku wyboru statusu „Naprawa u szewca”. Czas standardowej naprawy w punkcie partnerskim wynosi do 48h roboczych.</small></p>
-                        </fieldset>
 
-                        <p>
-                            <label for="justification">Informacje dodatkowe / uzasadnienie decyzji dla klienta i salonu</label>
-                            <textarea id="justification" name="justification" rows="4"></textarea>
-                        </p>
+                            <p class="signature">Podpis rzeczoznawcy: <strong><?= $this->e($warehouse['expert']) ?></strong></p>
 
-                        <p>Podpis rzeczoznawcy: <strong><?= $this->e($warehouse['expert']) ?></strong></p>
-
-                        <button type="submit">Zapisz ocenę i przekaż na listę powiadomień sklepu ALP</button>
-                        <a href="/complaints/<?= (int) $current['id'] ?>/print">Wydrukuj orzeczenie rzeczoznawcy (PDF/A4)</a>
-                        <a href="/expert?next=1">Następne z kolejki pilnej (1/2)</a>
-                    </form>
-                </section>
+                            <div class="decision-form__actions">
+                                <button class="btn btn--primary btn--lg" type="submit">Zapisz ocenę i przekaż na listę powiadomień sklepu ALP</button>
+                                <a class="btn btn--secondary" href="/complaints/<?= (int) $current['id'] ?>/print">Wydrukuj orzeczenie rzeczoznawcy (PDF/A4)</a>
+                                <a class="btn btn--ghost" href="/expert?next=1">Następne z kolejki pilnej (1/2)</a>
+                            </div>
+                        </form>
+                    </section>
+                </div>
             </article>
         </section>
 
-        <section aria-labelledby="queue-heading">
-            <header>
-                <h2 id="queue-heading">Pozostała kolejka zgłoszeń do oceny</h2>
-                <p>Zgłoszenia w standardowym toku 14-dniowym (termin UOKiK: od 2 do 13 dni roboczych). <?= $this->e($warehouse['name']) ?> <?= $this->e($warehouse['code']) ?>.</p>
-                <nav aria-label="Filtr kategorii">
-                    <ul>
-                        <li><a href="/expert" aria-current="true">Wszystkie oczekujące <span><?= (int) $queueTotal ?></span></a></li>
-                        <li><a href="/expert?category=boots">Buty piłkarskie (7)</a></li>
-                        <li><a href="/expert?category=gloves">Rękawice (1)</a></li>
-                        <li><a href="/expert?category=clothing">Odzież (1)</a></li>
+        <section class="card register" aria-labelledby="queue-heading">
+            <header class="section-header">
+                <div>
+                    <h2 class="section-title" id="queue-heading">Pozostała kolejka zgłoszeń do oceny</h2>
+                    <p class="hint">Zgłoszenia w standardowym toku 14-dniowym (termin UOKiK: od 2 do 13 dni roboczych). <?= $this->e($warehouse['name']) ?> <?= $this->e($warehouse['code']) ?>.</p>
+                </div>
+                <nav class="pills" aria-label="Filtr kategorii">
+                    <ul class="pills__list">
+                        <li><a class="pill" href="/expert" aria-current="true">Wszystkie oczekujące <span class="pill__count"><?= (int) $queueTotal ?></span></a></li>
+                        <li><a class="pill" href="/expert?category=boots">Buty piłkarskie <span class="pill__count">7</span></a></li>
+                        <li><a class="pill" href="/expert?category=gloves">Rękawice <span class="pill__count">1</span></a></li>
+                        <li><a class="pill" href="/expert?category=clothing">Odzież <span class="pill__count">1</span></a></li>
                     </ul>
                 </nav>
             </header>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th scope="col">ID reklamacji</th>
-                        <th scope="col">Data wpływu</th>
-                        <th scope="col">Termin (14 dni)</th>
-                        <th scope="col">Klient</th>
-                        <th scope="col">Produkt / SKU</th>
-                        <th scope="col">Zgłoszona wada</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($queue as $row): ?>
-                        <?php $receivedAt = new DateTimeImmutable($row['receivedAt']); ?>
+            <div class="table-wrap" role="region" aria-labelledby="queue-heading" tabindex="0">
+                <table class="data-table">
+                    <thead>
                         <tr>
-                            <th scope="row"><?= $this->e($row['number']) ?> <small><?= $this->e($row['source']) ?></small></th>
-                            <td><time datetime="<?= $receivedAt->format('Y-m-d\TH:i') ?>"><?= $receivedAt->format('d.m.Y H:i') ?></time></td>
-                            <td>Pozostało: <?= (int) $row['daysLeft'] ?> dni</td>
-                            <td><?= $this->e($row['customer']) ?> <small><?= $this->e($row['phone']) ?></small></td>
-                            <td><?= $this->e($row['product']) ?> <small><?= $this->e($row['sku']) ?></small></td>
-                            <td><?= $this->e($row['damage']) ?></td>
+                            <th scope="col">ID reklamacji</th>
+                            <th scope="col">Data wpływu</th>
+                            <th scope="col">Termin (14 dni)</th>
+                            <th scope="col">Klient</th>
+                            <th scope="col">Produkt / SKU</th>
+                            <th scope="col">Zgłoszona wada</th>
                         </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($queue as $row): ?>
+                            <?php $receivedAt = new DateTimeImmutable($row['receivedAt']); ?>
+                            <tr>
+                                <th scope="row"><span class="data-table__id"><?= $this->e($row['number']) ?></span> <span class="label"><?= $this->e($row['source']) ?></span></th>
+                                <td>
+                                    <time class="data-table__primary" datetime="<?= $receivedAt->format('Y-m-d\TH:i') ?>"><?= $receivedAt->format('d.m.Y') ?></time>
+                                    <small><?= $receivedAt->format('H:i') ?></small>
+                                </td>
+                                <td><span class="tag<?= $row['daysLeft'] <= 2 ? ' tag--warning' : '' ?>">Pozostało: <?= (int) $row['daysLeft'] ?> dni</span></td>
+                                <td><span class="data-table__primary"><?= $this->e($row['customer']) ?></span> <small><?= $this->e($row['phone']) ?></small></td>
+                                <td><span class="data-table__primary"><?= $this->e($row['product']) ?></span> <small><?= $this->e($row['sku']) ?></small></td>
+                                <td><?= $this->e($row['damage']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
 
-            <footer>
+            <footer class="table-footer">
                 <p>Pokazano <?= count($queue) ?> z <?= (int) $queueTotal ?> oczekujących zgłoszeń • <?= $this->e($warehouse['name']) ?> <?= $this->e($warehouse['code']) ?></p>
-                <nav aria-label="Stronicowanie">
-                    <ul>
-                        <li><span aria-disabled="true">Poprzednia</span></li>
-                        <li><a href="/expert?page=1" aria-current="page">1</a></li>
-                        <li><a href="/expert?page=2">2</a></li>
-                        <li><a href="/expert?page=2">Następna</a></li>
+                <nav class="pagination" aria-label="Stronicowanie">
+                    <ul class="pagination__list">
+                        <li><span class="pagination__link" aria-disabled="true">Poprzednia</span></li>
+                        <li><a class="pagination__link" href="/expert?page=1" aria-current="page">1</a></li>
+                        <li><a class="pagination__link" href="/expert?page=2">2</a></li>
+                        <li><a class="pagination__link" href="/expert?page=2">Następna</a></li>
                     </ul>
                 </nav>
             </footer>

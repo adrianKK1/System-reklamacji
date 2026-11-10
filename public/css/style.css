@@ -818,6 +818,27 @@ legend {
     gap: var(--space-1);
 }
 
+/* Przyciski i linki w pasku nie łamią tekstu — kurczy się wyszukiwarka */
+.topbar :is(.btn, .topbar__link, .live-badge) {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.search {
+    min-width: 10rem; /* wyszukiwarka nie znika całkiem, gdy w pasku jest tłoczno */
+}
+
+/* Znacznik "live" w pasku to dodatek — pokazujemy go dopiero na szerokim ekranie */
+.topbar .live-badge {
+    display: none;
+}
+
+@media (min-width: 80rem) {
+    .topbar .live-badge {
+        display: block;
+    }
+}
+
 /* --- Obszar treści --- */
 .content {
     --page-gutter: var(--space-2); /* odstęp od krawędzi — zmieniany w media queries */
@@ -863,13 +884,15 @@ legend {
 
 /* Domyślnie <legend> jest rysowana NA ramce fieldsetu. float wyłącza to
    zachowanie — legenda staje się zwykłym elementem (w siatce: komórką). */
-.card > legend {
+.card > legend,
+.panel > legend {
     float: left;
     width: 100%;
 }
 
 /* W zwykłym (nie-gridowym) fieldsecie treść musi zejść pod opływaną legendę */
-.card > legend + * {
+.card > legend + *,
+.panel > legend + * {
     clear: both;
 }
 
@@ -1843,6 +1866,7 @@ legend {
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--color-text);
     background-color: var(--color-surface-raised);
     border-radius: var(--radius-sm);
@@ -2360,5 +2384,257 @@ legend {
 
     .modal {
         max-height: calc(100dvh - 3rem);
+    }
+}
+
+/* ==========================================================================
+   13. Panel rzeczoznawcy (layout "expert")
+   Layout korzysta z tej samej siatki .app co "store" — tu tylko dodatki.
+   ========================================================================== */
+
+/* Menu bez przycisku CTA — pierwsza pozycja nie potrzebuje odstępu */
+@media (min-width: 64rem) {
+    .main-nav__list--plain > li:first-child {
+        margin-bottom: 0;
+    }
+}
+
+/* --- Kafelki KPI z kolorowym paskiem po lewej --- */
+.stats--accent .stat {
+    border-left: 4px solid var(--color-text-subtle);
+}
+
+.stats--accent .stat--danger {
+    border-left-color: var(--color-danger);
+}
+
+.stats--accent .stat--success {
+    border-left-color: var(--color-brand);
+}
+
+/* --- Sekcja priorytetowa --- */
+.priority {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-2);
+}
+
+.priority__title {
+    color: var(--color-danger-text);
+}
+
+/* --- Karta bieżącej reklamacji --- */
+.case {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.case__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.case__number {
+    padding: var(--space-xs) var(--space-2);
+    font-size: clamp(1.25rem, 2vw + 0.75rem, 1.75rem);
+    color: var(--color-danger-text);
+    background-color: var(--color-danger-soft);
+    border-radius: var(--radius-sm);
+}
+
+.case__deadline {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Metryka po lewej, decyzja po prawej (od desktopu) */
+.case__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+}
+
+.case__metrics {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.case__metrics .summary-card__facts {
+    margin: 0;
+}
+
+/* Kafelek na całą szerokość siatki faktów */
+.summary-card__fact--wide {
+    grid-column: 1 / -1;
+}
+
+.case__model {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    text-transform: uppercase;
+}
+
+/* Mały nagłówek sekcji (h4/h5) */
+.subheading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+/* Cytat klienta */
+.quote {
+    margin: 0;
+    padding: var(--space-2);
+    font-style: italic;
+    background-color: var(--color-surface);
+    border-left: 3px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.quote p::before {
+    content: "„";
+}
+
+.quote p::after {
+    content: "”";
+}
+
+.photo-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* --- Panel: jaśniejsza powierzchnia wewnątrz karty --- */
+.panel {
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-2);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+}
+
+/* Panel w panelu — o stopień głębiej */
+.panel--inset {
+    background-color: var(--color-surface-sunken);
+}
+
+.panel--inset > legend {
+    margin-bottom: var(--space-1);
+}
+
+.case__decision {
+    display: grid;
+    gap: var(--space-3);
+}
+
+/* h4 nie dostaje stylu nagłówka z sekcji 3 (tam tylko h1–h3) */
+.case__decision > .section-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.photo-list .chip {
+    text-decoration: none;
+}
+
+/* --- Formularz decyzji --- */
+.decision-form {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.decision-form .choice-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+}
+
+.decision-form .choice-card {
+    justify-content: center;
+    min-height: 3.5rem;
+    font-size: 1rem;
+    text-align: center;
+}
+
+/* Zaznaczona "odrzucona" na czerwono zamiast na zielono */
+.choice-card--danger:has(input:checked) {
+    color: var(--color-background);
+    background-color: var(--color-danger-text);
+}
+
+/* Dwa pola obok siebie (od tabletu) */
+.field-row {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.signature {
+    display: grid;
+    padding: var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius);
+}
+
+.signature strong {
+    font-size: 1.25rem;
+    letter-spacing: 0.04em;
+    color: var(--color-heading);
+}
+
+.decision-form__actions {
+    display: grid;
+    gap: var(--space-1);
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    .priority {
+        padding: var(--space-3);
+    }
+
+    .field-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: end;
+    }
+
+    /* Główny przycisk na całą szerokość, dwa pomocnicze pod nim obok siebie */
+    .decision-form__actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .decision-form__actions > .btn--primary {
+        grid-column: 1 / -1;
+    }
+}
+
+/* --- Desktop: od 1024 px --- */
+@media (min-width: 64rem) {
+    .case__body {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .case__decision {
+        padding: var(--space-3);
     }
 }
