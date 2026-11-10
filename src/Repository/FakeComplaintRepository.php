@@ -150,10 +150,10 @@ final class FakeComplaintRepository
     public function listSummary(): array
     {
         return [
-            ['label' => 'Wszystkie aktywne', 'value' => 27, 'note' => null],
-            ['label' => 'Pilne (< 48h SLA)', 'value' => 3, 'note' => 'Wymaga akcji'],
-            ['label' => 'Gotowe do odbioru', 'value' => 5, 'note' => 'Półka wydań'],
-            ['label' => 'Wysłane do GROM', 'value' => 12, 'note' => null],
+            ['label' => 'Wszystkie aktywne', 'value' => 27, 'note' => null, 'tone' => null],
+            ['label' => 'Pilne (< 48h SLA)', 'value' => 3, 'note' => 'Wymaga akcji', 'tone' => 'danger'],
+            ['label' => 'Gotowe do odbioru', 'value' => 5, 'note' => 'Półka wydań', 'tone' => 'success'],
+            ['label' => 'Wysłane do GROM', 'value' => 12, 'note' => null, 'tone' => null],
         ];
     }
 
