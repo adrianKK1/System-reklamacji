@@ -1,0 +1,111 @@
+/* ==========================================================================
+   R-GOL System Reklamacji — arkusz stylów
+   Tokeny na podstawie wizualizacji Stitch (DESIGN.md)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Tokeny projektu (CSS Custom Properties)
+   Nazwy opisują ROLĘ, nie wygląd. Domyślny motyw jest ciemny — tak jak
+   prototyp. Jasny motyw nadpisuje tylko te role, które się zmieniają.
+   -------------------------------------------------------------------------- */
+:root {
+    color-scheme: dark;
+
+    /* Kolory marki */
+    --color-brand: #70b52c;          /* Pitch Green — główne akcje, aktywne stany */
+    --color-brand-strong: #92da4e;   /* jaśniejszy akcent: tekst/ikony na ciemnym tle */
+    --color-brand-hover: #7dc731;
+    --color-brand-active: #62a025;
+    --color-on-brand: #0d2000;       /* tekst na zielonym tle */
+    --color-brand-soft: rgb(112 181 44 / 0.12); /* tło banerów "sukces" */
+
+    /* Powierzchnie (od najgłębszej do najwyżej położonej) */
+    --color-background: #131313;     /* tło strony */
+    --color-surface-sunken: #0e0e0e; /* sidebar, karty */
+    --color-surface: #1b1b1b;        /* sekcje wewnątrz kart */
+    --color-surface-raised: #2a2a2a; /* pola formularza, chipy */
+    --color-surface-hover: #353535;
+
+    /* Tekst */
+    --color-text: #e2e2e2;
+    --color-text-muted: #c1cab3;
+    --color-text-subtle: #8b947f;
+    --color-heading: #ffffff;
+
+    /* Obramowania */
+    --color-border: #333333;
+    --color-border-subtle: #1f2937;
+
+    /* Semantyka statusów */
+    --color-success: var(--color-brand);
+    --color-warning: #eab308;
+    --color-danger: #ef4444;
+
+    /* Typografia */
+    --font-display: "Oswald", "Arial Narrow", sans-serif; /* nagłówki, etykiety, przyciski */
+    --font-body: "Inter", system-ui, sans-serif;          /* treść i dane */
+    --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+    /* Odstępy */
+    --space-xs: 0.25rem;
+    --space-1: 0.5rem;
+    --space-2: 1rem;
+    --space-3: 1.5rem;
+    --space-4: 2.5rem;
+
+    /* Zaokrąglenia — "kompaktowy, techniczny kontur" */
+    --radius-sm: 0.25rem;
+    --radius: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-full: 9999px;
+
+    /* Efekty */
+    --shadow-card: 0 10px 25px rgb(0 0 0 / 0.35);
+    --glow-brand: 0 0 16px rgb(112 181 44 / 0.4);
+    --focus-ring: 0 0 0 2px var(--color-brand);
+}
+
+/* Jasny motyw — te same role, inne wartości */
+[data-theme="light"] {
+    color-scheme: light;
+
+    --color-brand-strong: #396a00;
+    --color-on-brand: #ffffff;
+    --color-brand-soft: rgb(112 181 44 / 0.14);
+
+    --color-background: #f3f4f1;
+    --color-surface-sunken: #ffffff;
+    --color-surface: #f7f8f5;
+    --color-surface-raised: #eceee9;
+    --color-surface-hover: #e1e4dc;
+
+    --color-text: #1b1c1c;
+    --color-text-muted: #454a3f;
+    --color-text-subtle: #6b7263;
+    --color-heading: #000000;
+
+    --color-border: #d4d7cf;
+    --color-border-subtle: #e5e7eb;
+
+    --shadow-card: 0 4px 16px rgb(0 0 0 / 0.06);
+}
+
+/* --------------------------------------------------------------------------
+   2. Reset i box model
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text);
+    background-color: var(--color-background);
+    -webkit-font-smoothing: antialiased;
+}
