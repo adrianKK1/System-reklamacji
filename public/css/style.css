@@ -1081,15 +1081,16 @@ legend {
         column-gap: var(--space-3);
     }
 
-    .breadcrumb {
+    /* Obszary tylko wewnątrz .form-hero — globalne grid-area psułoby inne siatki */
+    .form-hero > .breadcrumb {
         grid-area: crumb;
     }
 
-    .page-title {
+    .form-hero > .page-title {
         grid-area: title;
     }
 
-    .meta {
+    .form-hero > .meta {
         grid-area: meta;
     }
 
@@ -1252,6 +1253,13 @@ legend {
     grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
     gap: var(--space-2);
     margin: 0;
+    padding: 0;       /* .stats bywa też listą <ul> */
+    list-style: none;
+}
+
+/* Gdy kafelek siedzi w <li>, rozciągamy go na całą wysokość wiersza */
+.stats > li {
+    display: grid;
 }
 
 .stat {
@@ -1612,5 +1620,277 @@ legend {
 @media (min-width: 64rem) {
     .filters {
         flex: 1 1 0;
+    }
+}
+
+/* ==========================================================================
+   10. Dashboard "Co dziś do zrobienia"
+   Nagłówek z nadtytułem, pasek filtrów, alert, karty pilnych zadań.
+   ========================================================================== */
+
+/* --- Nagłówek dashboardu: tekst po lewej, data i odświeżanie po prawej --- */
+.page-header--dashboard {
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.page-header__main {
+    display: grid;
+    flex: 1 1 32rem;
+    gap: var(--space-xs);
+}
+
+.page-header__aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Nadtytuł nad h1 */
+.eyebrow {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-brand-strong);
+}
+
+/* Zdanie wprowadzające pod h1 */
+.lead {
+    color: var(--color-text-muted);
+}
+
+/* --- Pasek filtrów: pigułki + wyszukiwarka w jednej belce --- */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-1);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+}
+
+.filter-bar .pills__list {
+    min-width: 0; /* pozwala liście przewijać się zamiast rozpychać belkę */
+    padding-bottom: 0;
+}
+
+.filter-bar__search {
+    flex: 1 1 16rem;
+}
+
+/* Pigułka "pilne" wyróżniona kolorem, dopóki nie jest aktywna */
+.pill--danger:not([aria-current]) {
+    color: var(--color-danger-text);
+}
+
+/* --- Dodatkowa linia w kafelku KPI --- */
+.stat__hint {
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+}
+
+/* --- Alert: baner z kolorowym paskiem po lewej --- */
+.alert {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-2) var(--space-3);
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    border-left: 4px solid currentColor;
+    border-radius: var(--radius-lg);
+}
+
+.alert__title {
+    font-size: 1.125rem;
+}
+
+.alert--danger {
+    background-color: var(--color-danger-soft);
+    border-left-color: var(--color-danger);
+}
+
+.alert--danger .alert__title {
+    color: var(--color-danger-text);
+}
+
+/* --- Sekcja pilnych: alert + karty jedna pod drugą --- */
+.urgent {
+    display: grid;
+    gap: var(--space-1);
+}
+
+/* --- Karta zadania: Grid z nazwanymi obszarami --- */
+.task-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "head     call"
+        "customer customer"
+        "product  product"
+        "status   status"
+        "deadline deadline";
+    gap: var(--space-xs) var(--space-2);
+    padding: var(--space-2);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+}
+
+.task-card__head {
+    grid-area: head;
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.task-card__head h3 {
+    font-size: 1.375rem;
+}
+
+.task-card__number {
+    color: var(--color-heading);
+    text-decoration: none;
+}
+
+.task-card__number:hover {
+    color: var(--color-brand-strong);
+}
+
+.task-card__day {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-danger-text);
+}
+
+.task-card__customer {
+    grid-area: customer;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-1);
+}
+
+.task-card__customer strong {
+    font-size: 1.125rem;
+    color: var(--color-heading);
+}
+
+.task-card__customer a {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    text-decoration: none;
+}
+
+.task-card__product {
+    grid-area: product;
+}
+
+.task-card__status {
+    grid-area: status;
+    font-size: 0.875rem;
+    color: var(--color-danger-text);
+}
+
+.task-card__status::before {
+    content: "⚠ ";
+}
+
+.task-card__deadline {
+    grid-area: deadline;
+    display: grid;
+    justify-items: start;
+}
+
+.task-card__deadline-label {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+.task-card__deadline time {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--color-danger-text);
+}
+
+.task-card__call {
+    grid-area: call;
+    align-self: start;
+}
+
+/* Mała etykieta, np. marka produktu */
+.label {
+    padding: 0 0.375rem;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-sm);
+}
+
+/* --- Nagłówek sekcji: tytuł z opisem po lewej, akcja po prawej --- */
+.section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.section-header > div {
+    display: grid;
+    flex: 1 1 24rem;
+    gap: var(--space-xs);
+}
+
+/* Tag z długim tekstem może się zawijać (w tabeli zwężałby kolumnę) */
+.tag--multiline {
+    white-space: normal;
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    .filter-bar__search {
+        flex: 0 1 26rem;
+    }
+}
+
+/* --- Desktop: od 1024 px --- */
+@media (min-width: 64rem) {
+    /* Karta zadania w jednym rzędzie: ID | dane | termin | akcja */
+    .task-card {
+        grid-template-columns: 11rem minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "head customer deadline call"
+            "head product  deadline call"
+            "head status   deadline call";
+        align-items: center;
+        column-gap: var(--space-3);
+        padding-inline: var(--space-3);
+    }
+
+    .task-card__deadline {
+        justify-items: end;
+        text-align: right;
+    }
+
+    .task-card__call {
+        align-self: center;
     }
 }
