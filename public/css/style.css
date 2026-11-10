@@ -39,7 +39,11 @@
     /* Semantyka statusów */
     --color-success: var(--color-brand);
     --color-warning: #eab308;
+    --color-warning-text: #fcd34d;
+    --color-warning-soft: rgb(234 179 8 / 0.16);
     --color-danger: #ef4444;
+    --color-danger-text: #ffb4ab;              /* czytelny czerwony tekst na ciemnym tle */
+    --color-danger-soft: rgb(239 68 68 / 0.16); /* tło tagów "pilne" / "odrzucona" */
 
     /* Typografia */
     --font-display: "Oswald", "Arial Narrow", sans-serif; /* nagłówki, etykiety, przyciski */
@@ -87,6 +91,11 @@
 
     --color-border: #d4d7cf;
     --color-border-subtle: #e5e7eb;
+
+    --color-danger-text: #ba1a1a;
+    --color-danger-soft: rgb(239 68 68 / 0.12);
+    --color-warning-text: #7a5500;
+    --color-warning-soft: rgb(234 179 8 / 0.18);
 
     --shadow-card: 0 4px 16px rgb(0 0 0 / 0.06);
 }
@@ -809,6 +818,27 @@ legend {
     gap: var(--space-1);
 }
 
+/* Przyciski i linki w pasku nie łamią tekstu — kurczy się wyszukiwarka */
+.topbar :is(.btn, .topbar__link, .live-badge) {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.search {
+    min-width: 10rem; /* wyszukiwarka nie znika całkiem, gdy w pasku jest tłoczno */
+}
+
+/* Znacznik "live" w pasku to dodatek — pokazujemy go dopiero na szerokim ekranie */
+.topbar .live-badge {
+    display: none;
+}
+
+@media (min-width: 80rem) {
+    .topbar .live-badge {
+        display: block;
+    }
+}
+
 /* --- Obszar treści --- */
 .content {
     --page-gutter: var(--space-2); /* odstęp od krawędzi — zmieniany w media queries */
@@ -854,13 +884,15 @@ legend {
 
 /* Domyślnie <legend> jest rysowana NA ramce fieldsetu. float wyłącza to
    zachowanie — legenda staje się zwykłym elementem (w siatce: komórką). */
-.card > legend {
+.card > legend,
+.panel > legend {
     float: left;
     width: 100%;
 }
 
 /* W zwykłym (nie-gridowym) fieldsecie treść musi zejść pod opływaną legendę */
-.card > legend + * {
+.card > legend + *,
+.panel > legend + * {
     clear: both;
 }
 
@@ -1076,15 +1108,16 @@ legend {
         column-gap: var(--space-3);
     }
 
-    .breadcrumb {
+    /* Obszary tylko wewnątrz .form-hero — globalne grid-area psułoby inne siatki */
+    .form-hero > .breadcrumb {
         grid-area: crumb;
     }
 
-    .page-title {
+    .form-hero > .page-title {
         grid-area: title;
     }
 
-    .meta {
+    .form-hero > .meta {
         grid-area: meta;
     }
 
@@ -1128,6 +1161,10 @@ legend {
     .choice-card,
     .main-nav__link,
     .topbar__link,
+    .segmented__link,
+    .pill,
+    .pagination__link,
+    .data-table tbody tr,
     .field :is(input, select, textarea),
     .search__input {
         transition:
@@ -1149,5 +1186,2845 @@ legend {
 
     .skip-link {
         transition: transform 150ms ease;
+    }
+}
+
+/* ==========================================================================
+   9. Wspólne komponenty widoków listowych (rejestr, dashboardy, raporty)
+   Każdy komponent ma tu wygląd i układ razem. Baza = telefon,
+   szersze układy w media queries na końcu sekcji.
+   ========================================================================== */
+
+/* --- Nagłówek strony: okruszki, tytuł, znacznik "live" --- */
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+}
+
+.page-header > .breadcrumb {
+    flex: 1 1 100%;
+}
+
+.live-badge {
+    padding: var(--space-xs) var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-full);
+}
+
+/* --- Przełącznik segmentowy (ALP / GROM) --- */
+.segmented__list {
+    display: flex;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: var(--space-xs);
+    list-style: none;
+    overflow-x: auto;
+    background-color: var(--color-surface-sunken);
+    border-radius: var(--radius-lg);
+}
+
+.segmented__list > li {
+    flex: 1 0 auto;
+}
+
+.segmented__link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    border-radius: var(--radius);
+}
+
+.segmented__link:hover {
+    opacity: 1;
+    color: var(--color-text);
+}
+
+.segmented__link[aria-current="page"] {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+/* Licznik w nieaktywnej zakładce — szary zamiast zielonego */
+.segmented__link:not([aria-current]) .badge {
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+}
+
+.segmented__link[aria-current="page"] .badge {
+    color: var(--color-on-brand);
+    background-color: rgb(13 32 0 / 0.2);
+}
+
+/* --- Kafelki KPI --- */
+.stats {
+    display: grid;
+    /* min() — na bardzo wąskim ekranie kafelek nie wymusza 13rem szerokości */
+    grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;       /* .stats bywa też listą <ul> */
+    list-style: none;
+}
+
+/* Gdy kafelek siedzi w <li>, rozciągamy go na całą wysokość wiersza */
+.stats > li {
+    display: grid;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+}
+
+.stat__label {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.stat__value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1);
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--color-heading);
+}
+
+.stat__note {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* Warianty kolorystyczne — notka dziedziczy kolor po liczbie */
+.stat--danger :is(.stat__label, .stat__value) {
+    color: var(--color-danger-text);
+}
+
+.stat--success :is(.stat__label, .stat__value) {
+    color: var(--color-brand-strong);
+}
+
+/* --- Karta rejestru: pasek narzędzi, filtry, tabela --- */
+.register {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* bez tego szeroka tabela rozpycha kartę i całą stronę */
+    gap: var(--space-2);
+    padding: var(--space-2);
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2);
+}
+
+.filters {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-1);
+}
+
+.filters__search {
+    flex: 1 1 100%;
+}
+
+.filters__date {
+    flex: 1 1 9rem;
+}
+
+.toolbar__actions {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.toolbar__actions > * {
+    flex: 1 1 auto;
+}
+
+/* --- Pigułki filtrów (status zgłoszenia) --- */
+.pills__list {
+    display: flex;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0 0 var(--space-xs);
+    list-style: none;
+    overflow-x: auto; /* na telefonie przewijane w bok */
+    scrollbar-width: thin;
+}
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.375rem var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-full);
+}
+
+.pill:hover {
+    opacity: 1;
+    color: var(--color-text);
+    background-color: var(--color-surface-hover);
+}
+
+.pill[aria-current="true"],
+.pill[aria-current="page"] {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+.pill__count {
+    padding: 0 0.375rem;
+    font-size: 0.6875rem;
+    background-color: var(--color-surface);
+    border-radius: var(--radius-full);
+}
+
+.pill[aria-current] .pill__count {
+    background-color: rgb(13 32 0 / 0.2);
+}
+
+/* --- Tabela danych --- */
+/* Kontener przewija tabelę w poziomie, gdy ekran jest za wąski */
+.table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius);
+}
+
+.data-table {
+    width: 100%;
+    min-width: 60rem; /* poniżej tej szerokości włącza się przewijanie kontenera */
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+.data-table thead th {
+    padding: 0.75rem var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    vertical-align: bottom;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface);
+}
+
+.data-table :is(tbody th, td) {
+    padding: var(--space-2);
+    vertical-align: middle;
+    font-weight: 400;
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.data-table tbody tr:hover {
+    background-color: var(--color-surface);
+}
+
+/* Druga linia w komórce (kod, nr paragonu, rozmiar) */
+.data-table small {
+    display: block;
+    color: var(--color-text-subtle);
+}
+
+.data-table__id {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.data-table__primary {
+    display: block;
+    font-weight: 600;
+    color: var(--color-heading);
+}
+
+.data-table a[href^="tel:"] {
+    color: var(--color-text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.data-table a[href^="tel:"]:hover {
+    color: var(--color-brand-strong);
+}
+
+.data-table__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+}
+
+/* --- Tagi statusów --- */
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: var(--space-xs) 0.625rem;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-sm);
+}
+
+/* Kropka statusu — ten sam pomysł co .status-dot */
+.tag::before {
+    content: "";
+    flex: none;
+    width: 0.375rem;
+    height: 0.375rem;
+    background-color: currentColor;
+    border-radius: 50%;
+}
+
+.tag--success {
+    color: var(--color-brand-strong);
+    background-color: var(--color-brand-soft);
+}
+
+.tag--danger {
+    color: var(--color-danger-text);
+    background-color: var(--color-danger-soft);
+}
+
+/* --- Stopka tabeli: licznik, liczba wyników, stronicowanie --- */
+.table-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+.per-page {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Pole w jednym rzędzie z etykietą — niższe niż w formularzu */
+.field--inline {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.field--inline :is(input, select) {
+    width: auto;
+    min-height: 2.25rem;
+    padding-block: 0.25rem;
+}
+
+.pagination__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pagination__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem; /* wygodny cel dotyku */
+    padding: 0 var(--space-1);
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius);
+}
+
+.pagination__link:hover {
+    opacity: 1;
+    background-color: var(--color-surface-hover);
+}
+
+.pagination__link[aria-current="page"] {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+.pagination__link[aria-disabled="true"] {
+    color: var(--color-text-subtle);
+    background-color: transparent;
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    .page-header > .breadcrumb {
+        flex: 0 1 auto;
+    }
+
+    .segmented {
+        justify-self: start; /* przełącznik nie rozciąga się na całą szerokość */
+    }
+
+    .register {
+        padding: var(--space-3);
+    }
+
+    .filters__search {
+        flex: 1 1 14rem;
+    }
+
+    .filters__date {
+        flex: 0 1 10rem;
+    }
+
+    .toolbar__actions {
+        flex: 0 0 auto;
+    }
+}
+
+/* --- Desktop: od 1024 px --- */
+@media (min-width: 64rem) {
+    .filters {
+        flex: 1 1 0;
+    }
+}
+
+/* ==========================================================================
+   10. Dashboard "Co dziś do zrobienia"
+   Nagłówek z nadtytułem, pasek filtrów, alert, karty pilnych zadań.
+   ========================================================================== */
+
+/* --- Nagłówek dashboardu: tekst po lewej, data i odświeżanie po prawej --- */
+.page-header--dashboard {
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.page-header__main {
+    display: grid;
+    flex: 1 1 32rem;
+    gap: var(--space-xs);
+}
+
+.page-header__aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Nadtytuł nad h1 */
+.eyebrow {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-brand-strong);
+}
+
+/* Zdanie wprowadzające pod h1 */
+.lead {
+    color: var(--color-text-muted);
+}
+
+/* --- Pasek filtrów: pigułki + wyszukiwarka w jednej belce --- */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-1);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+}
+
+.filter-bar .pills__list {
+    min-width: 0; /* pozwala liście przewijać się zamiast rozpychać belkę */
+    padding-bottom: 0;
+}
+
+.filter-bar__search {
+    flex: 1 1 16rem;
+}
+
+/* Pigułka "pilne" wyróżniona kolorem, dopóki nie jest aktywna */
+.pill--danger:not([aria-current]) {
+    color: var(--color-danger-text);
+}
+
+/* --- Dodatkowa linia w kafelku KPI --- */
+.stat__hint {
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+}
+
+/* --- Alert: baner z kolorowym paskiem po lewej --- */
+.alert {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-2) var(--space-3);
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    border-left: 4px solid currentColor;
+    border-radius: var(--radius-lg);
+}
+
+.alert__title {
+    font-size: 1.125rem;
+}
+
+.alert--danger {
+    background-color: var(--color-danger-soft);
+    border-left-color: var(--color-danger);
+}
+
+.alert--danger .alert__title {
+    color: var(--color-danger-text);
+}
+
+/* --- Sekcja pilnych: alert + karty jedna pod drugą --- */
+.urgent {
+    display: grid;
+    gap: var(--space-1);
+}
+
+/* --- Karta zadania: Grid z nazwanymi obszarami --- */
+.task-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "head     call"
+        "customer customer"
+        "product  product"
+        "status   status"
+        "deadline deadline";
+    gap: var(--space-xs) var(--space-2);
+    padding: var(--space-2);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+}
+
+.task-card__head {
+    grid-area: head;
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.task-card__head h3 {
+    font-size: 1.375rem;
+}
+
+.task-card__number {
+    color: var(--color-heading);
+    text-decoration: none;
+}
+
+.task-card__number:hover {
+    color: var(--color-brand-strong);
+}
+
+.task-card__day {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-danger-text);
+}
+
+.task-card__customer {
+    grid-area: customer;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-1);
+}
+
+.task-card__customer strong {
+    font-size: 1.125rem;
+    color: var(--color-heading);
+}
+
+.task-card__customer a {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    text-decoration: none;
+}
+
+.task-card__product {
+    grid-area: product;
+}
+
+.task-card__status {
+    grid-area: status;
+    font-size: 0.875rem;
+    color: var(--color-danger-text);
+}
+
+.task-card__status::before {
+    content: "⚠ ";
+}
+
+.task-card__deadline {
+    grid-area: deadline;
+    display: grid;
+    justify-items: start;
+}
+
+.task-card__deadline-label {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+.task-card__deadline time {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--color-danger-text);
+}
+
+.task-card__call {
+    grid-area: call;
+    align-self: start;
+}
+
+/* Mała etykieta, np. marka produktu */
+.label {
+    padding: 0 0.375rem;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-sm);
+}
+
+/* --- Nagłówek sekcji: tytuł z opisem po lewej, akcja po prawej --- */
+.section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.section-header > div {
+    display: grid;
+    flex: 1 1 24rem;
+    gap: var(--space-xs);
+}
+
+/* Tag z długim tekstem może się zawijać (w tabeli zwężałby kolumnę) */
+.tag--multiline {
+    white-space: normal;
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    .filter-bar__search {
+        flex: 0 1 26rem;
+    }
+}
+
+/* --- Desktop: od 1024 px --- */
+@media (min-width: 64rem) {
+    /* Karta zadania w jednym rzędzie: ID | dane | termin | akcja */
+    .task-card {
+        grid-template-columns: 11rem minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "head customer deadline call"
+            "head product  deadline call"
+            "head status   deadline call";
+        align-items: center;
+        column-gap: var(--space-3);
+        padding-inline: var(--space-3);
+    }
+
+    .task-card__deadline {
+        justify-items: end;
+        text-align: right;
+    }
+
+    .task-card__call {
+        align-self: center;
+    }
+}
+
+/* ==========================================================================
+   11. Statystyki i raporty
+   Rankingi z paskami <meter>, formularz w jednej belce, tag "oczekuje".
+   ========================================================================== */
+
+/* --- Dwa panele rankingów: jeden pod drugim, na desktopie obok siebie --- */
+.report-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+.ranking-panel {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+}
+
+/* --- Ranking: nazwa i wartość w rzędzie, pasek pod spodem --- */
+.ranking {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ranking__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-2);
+}
+
+.ranking__name {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.ranking__value {
+    font-size: 0.75rem;
+    white-space: nowrap;
+    color: var(--color-text-subtle);
+}
+
+.ranking__value strong {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-heading);
+}
+
+/* Pierwsza pozycja wyróżniona zielenią */
+.ranking__item:first-child .ranking__value strong {
+    color: var(--color-brand-strong);
+}
+
+/* Numeracja jako kółka — licznik CSS zamiast liczb pisanych w HTML */
+.ranking--numbered {
+    counter-reset: rank;
+}
+
+.ranking--numbered .ranking__name::before {
+    counter-increment: rank;
+    content: counter(rank);
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: var(--space-1);
+    font-size: 0.75rem;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+    border-radius: 50%;
+}
+
+.ranking--numbered .ranking__item--leader .ranking__name::before {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+.ranking__item--leader {
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface);
+    border-radius: var(--radius);
+}
+
+/* --- Pasek <meter> ---
+   Każda przeglądarka rysuje go inaczej, więc stylujemy jej pseudoelementy:
+   ::-webkit-meter-* (Chrome, Edge, Safari) i ::-moz-meter-bar (Firefox). */
+.ranking__bar {
+    grid-column: 1 / -1; /* pasek na całą szerokość pod nazwą i wartością */
+    width: 100%;
+    height: 0.5rem;
+    background: var(--color-surface-raised);
+    border: 0;
+    border-radius: var(--radius-full);
+}
+
+.ranking__bar::-webkit-meter-bar {
+    height: 0.5rem;
+    background: var(--color-surface-raised);
+    border: 0;
+    border-radius: var(--radius-full);
+}
+
+.ranking__bar::-webkit-meter-optimum-value {
+    background: var(--color-text-subtle);
+    border-radius: var(--radius-full);
+}
+
+.ranking__bar::-moz-meter-bar {
+    background: var(--color-text-subtle);
+    border-radius: var(--radius-full);
+}
+
+.ranking__item:first-child .ranking__bar::-webkit-meter-optimum-value {
+    background: var(--color-brand);
+}
+
+.ranking__item:first-child .ranking__bar::-moz-meter-bar {
+    background: var(--color-brand);
+}
+
+.ranking__total {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+/* Zielona etykieta (np. "lider punktu") */
+.label--brand {
+    font-style: normal;
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+/* Ramka z informacją */
+.callout {
+    padding: var(--space-2);
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface);
+    border-left: 3px solid var(--color-brand);
+    border-radius: var(--radius);
+}
+
+/* Ikona tylko w jednozdaniowym callout (<p>) — w <aside> z akapitami lądowałaby w osobnej linii */
+p.callout::before {
+    content: "ℹ ";
+    color: var(--color-brand-strong);
+}
+
+aside.callout {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+/* --- Formularz w jednej belce (pola + przycisk) --- */
+.inline-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background-color: var(--color-surface);
+    border-radius: var(--radius-lg);
+}
+
+/* Kod w tabeli (nr zamówienia) — zielony, o stałej szerokości znaków */
+.data-table__code {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-brand-strong);
+}
+
+.tag--warning {
+    color: var(--color-warning-text);
+    background-color: var(--color-warning-soft);
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    /* Trzy pola obok siebie, przycisk w osobnym rzędzie na całą szerokość */
+    .inline-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: end;
+    }
+
+    .inline-form > .btn {
+        grid-column: 1 / -1;
+    }
+}
+
+/* --- Desktop: od 1024 px --- */
+@media (min-width: 64rem) {
+    .report-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Przycisk dołącza do pól w tym samym rzędzie */
+    .inline-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    }
+
+    .inline-form > .btn {
+        grid-column: auto;
+    }
+}
+
+/* ==========================================================================
+   12. Okno dialogowe — finalizacja odbioru
+   <dialog open> bez JavaScriptu jest NIEmodalny, więc nie ma ::backdrop
+   (ten działa tylko po showModal()). Tło przyciemniamy ogromnym cieniem.
+   ========================================================================== */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 50; /* nad przyklejonym topbarem (z-index: 20) */
+    display: flex;
+    flex-direction: column;
+    width: min(46rem, 100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+    margin: auto; /* z inset: 0 wyśrodkowuje okno w pionie i poziomie */
+    padding: 0;
+    color: var(--color-text);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
+    border-top: 4px solid var(--color-brand);
+    border-radius: var(--radius-lg);
+    /* Cień 100vmax w każdą stronę zakrywa cały ekran = przyciemnione tło */
+    box-shadow:
+        0 0 0 100vmax rgb(0 0 0 / 0.72),
+        var(--shadow-card);
+}
+
+/* --- Nagłówek: kontekst, tytuł, przycisk zamknięcia w prawym rogu --- */
+.modal__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-xs) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.modal__context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+.modal__title {
+    grid-column: 1;
+    font-size: clamp(1.25rem, 2vw + 0.75rem, 1.75rem);
+}
+
+.modal__close {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem; /* cel dotyku */
+    font-size: 1.75rem;
+    line-height: 1;
+    text-decoration: none;
+    color: var(--color-text-muted);
+    border-radius: var(--radius);
+}
+
+.modal__close:hover {
+    opacity: 1;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+}
+
+/* --- Treść przewija się, nagłówek i stopka zostają na miejscu --- */
+.modal__form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0; /* pozwala dziecku z overflow faktycznie się przewijać */
+}
+
+.modal__body {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    overflow-y: auto;
+}
+
+.modal__row {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.modal__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-surface);
+    border-top: 1px solid var(--color-border-subtle);
+}
+
+.modal__footer > * {
+    flex: 1 1 auto; /* na telefonie przyciski na całą szerokość */
+}
+
+/* --- Karta podsumowania reklamacji --- */
+.summary-card {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-2);
+    background-color: var(--color-surface);
+    border-radius: var(--radius-lg);
+}
+
+.summary-card__title {
+    text-transform: none;
+}
+
+.summary-card__code {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+.summary-card__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0;
+}
+
+.summary-card__fact {
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius);
+}
+
+.summary-card__fact dt {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+.summary-card__fact dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--color-heading);
+}
+
+.summary-card__fact small {
+    display: block;
+    font-weight: 400;
+    color: var(--color-text-subtle);
+}
+
+.summary-card__fact--price dd {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--color-brand-strong);
+}
+
+/* --- Karty opcji: widoczne radio, zaznaczona dostaje zieloną ramkę --- */
+.option-group {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.option-group__hint {
+    color: var(--color-brand-strong);
+}
+
+.option-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "radio label"
+        ".     note";
+    align-items: center;
+    gap: var(--space-xs) var(--space-2);
+    padding: 0.75rem var(--space-2);
+    font-weight: 500;
+    background-color: var(--color-surface-raised);
+    border: 1.5px solid transparent;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.option-card input {
+    grid-area: radio;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+}
+
+.option-card__label {
+    grid-area: label;
+}
+
+.option-card__note {
+    grid-area: note;
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+    color: var(--color-text-subtle);
+}
+
+.option-card:hover {
+    border-color: var(--color-border);
+}
+
+/* Rodzic reaguje na zaznaczenie dziecka — znów :has() */
+.option-card:has(input:checked) {
+    background-color: var(--color-brand-soft);
+    border-color: var(--color-brand);
+}
+
+.option-card:has(input:checked) .option-card__label {
+    font-weight: 700;
+    color: var(--color-heading);
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    /* Notka przechodzi na prawą stronę karty */
+    .option-card {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "radio label note";
+    }
+
+    .option-card__note {
+        max-width: 16rem; /* długa notka zawija się, zamiast ściskać etykietę */
+        text-align: right;
+    }
+
+    /* Pracownik i data obok siebie */
+    .modal__row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    .modal__footer > * {
+        flex: 0 1 auto;
+    }
+
+    .modal {
+        max-height: calc(100dvh - 3rem);
+    }
+}
+
+/* ==========================================================================
+   13. Panel rzeczoznawcy (layout "expert")
+   Layout korzysta z tej samej siatki .app co "store" — tu tylko dodatki.
+   ========================================================================== */
+
+/* Menu bez przycisku CTA — pierwsza pozycja nie potrzebuje odstępu */
+@media (min-width: 64rem) {
+    .main-nav__list--plain > li:first-child {
+        margin-bottom: 0;
+    }
+}
+
+/* --- Kafelki KPI z kolorowym paskiem po lewej --- */
+.stats--accent .stat {
+    border-left: 4px solid var(--color-text-subtle);
+}
+
+.stats--accent .stat--danger {
+    border-left-color: var(--color-danger);
+}
+
+.stats--accent .stat--success {
+    border-left-color: var(--color-brand);
+}
+
+/* --- Sekcja priorytetowa --- */
+.priority {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-2);
+}
+
+.priority__title {
+    color: var(--color-danger-text);
+}
+
+/* --- Karta bieżącej reklamacji --- */
+.case {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.case__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.case__number {
+    padding: var(--space-xs) var(--space-2);
+    font-size: clamp(1.25rem, 2vw + 0.75rem, 1.75rem);
+    color: var(--color-danger-text);
+    background-color: var(--color-danger-soft);
+    border-radius: var(--radius-sm);
+}
+
+.case__deadline {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Metryka po lewej, decyzja po prawej (od desktopu) */
+.case__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+}
+
+.case__metrics {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.case__metrics .summary-card__facts {
+    margin: 0;
+}
+
+/* Kafelek na całą szerokość siatki faktów */
+.summary-card__fact--wide {
+    grid-column: 1 / -1;
+}
+
+.case__model {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    text-transform: uppercase;
+}
+
+/* Mały nagłówek sekcji (h4/h5) */
+.subheading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+/* Cytat klienta */
+.quote {
+    margin: 0;
+    padding: var(--space-2);
+    font-style: italic;
+    background-color: var(--color-surface);
+    border-left: 3px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.quote p::before {
+    content: "„";
+}
+
+.quote p::after {
+    content: "”";
+}
+
+.photo-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* --- Panel: jaśniejsza powierzchnia wewnątrz karty --- */
+.panel {
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-2);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+}
+
+/* Panel w panelu — o stopień głębiej */
+.panel--inset {
+    background-color: var(--color-surface-sunken);
+}
+
+.panel--inset > legend {
+    margin-bottom: var(--space-1);
+}
+
+.case__decision {
+    display: grid;
+    gap: var(--space-3);
+}
+
+/* h4 nie dostaje stylu nagłówka z sekcji 3 (tam tylko h1–h3) */
+.case__decision > .section-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.photo-list .chip {
+    text-decoration: none;
+}
+
+/* --- Formularz decyzji --- */
+.decision-form {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.decision-form .choice-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+}
+
+.decision-form .choice-card {
+    justify-content: center;
+    min-height: 3.5rem;
+    font-size: 1rem;
+    text-align: center;
+}
+
+/* Zaznaczona "odrzucona" na czerwono zamiast na zielono */
+.choice-card--danger:has(input:checked) {
+    color: var(--color-background);
+    background-color: var(--color-danger-text);
+}
+
+/* Dwa pola obok siebie (od tabletu) */
+.field-row {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.signature {
+    display: grid;
+    padding: var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius);
+}
+
+.signature strong {
+    font-size: 1.25rem;
+    letter-spacing: 0.04em;
+    color: var(--color-heading);
+}
+
+.decision-form__actions {
+    display: grid;
+    gap: var(--space-1);
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    .priority {
+        padding: var(--space-3);
+    }
+
+    .field-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: end;
+    }
+
+    /* Główny przycisk na całą szerokość, dwa pomocnicze pod nim obok siebie */
+    .decision-form__actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .decision-form__actions > .btn--primary {
+        grid-column: 1 / -1;
+    }
+}
+
+/* --- Desktop: od 1024 px --- */
+@media (min-width: 64rem) {
+    .case__body {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .case__decision {
+        padding: var(--space-3);
+    }
+}
+
+/* ==========================================================================
+   14. Logowanie i strona 404 (layout "base")
+   ========================================================================== */
+
+/* --- Szkielet: na telefonie jedna kolumna, na desktopie panel marki po lewej --- */
+.login {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "hero"
+        "panel"
+        "footer";
+    /* Wolne miejsce do wysokości ekranu trafia do ostatniego wiersza, nie do wszystkich */
+    grid-template-rows: auto auto 1fr;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+/* --- Panel marki: zawsze ciemny, także w jasnym motywie ---
+   Zmienne CSS dziedziczą się w dół drzewa, więc nadpisanie ich tutaj
+   zmienia kolory tylko w tym fragmencie strony. */
+.login__hero {
+    --color-heading: #ffffff;
+    --color-text: #e2e2e2;
+    --color-text-muted: #c1cab3;
+    --color-surface-raised: #2a2a2a;
+    --color-brand-strong: #92da4e;
+
+    grid-area: hero;
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2);
+    color: var(--color-text);
+    background:
+        radial-gradient(circle at 20% 110%, rgb(112 181 44 / 0.25), transparent 60%),
+        #0a0a0a;
+}
+
+.login__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.login__title {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.login__logo {
+    font-size: clamp(2.5rem, 6vw + 1rem, 4rem);
+    letter-spacing: -0.01em;
+}
+
+.login__subtitle {
+    font-size: clamp(1.25rem, 2vw + 0.75rem, 2rem);
+}
+
+.login__places {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-muted);
+}
+
+.login__places li::before {
+    content: "■ ";
+    color: var(--color-brand-strong);
+}
+
+/* Dekoracyjne "boisko" z gradientów, dopóki nie ma zdjęcia salonu */
+.login__photo {
+    position: relative;
+    display: none; /* na telefonie zajmowałoby za dużo miejsca nad formularzem */
+    aspect-ratio: 16 / 9;
+    margin: 0;
+    overflow: hidden;
+    background:
+        linear-gradient(to top, #000 0%, transparent 60%),
+        repeating-linear-gradient(90deg, #13240a 0 3rem, #182e0d 3rem 6rem);
+    border: 1px solid #2a2a2a;
+    border-radius: var(--radius-lg);
+}
+
+/* Linia środkowa i koło środkowe boiska */
+.login__photo::before,
+.login__photo::after {
+    content: "";
+    position: absolute;
+    border: 2px solid rgb(255 255 255 / 0.18);
+}
+
+.login__photo::before {
+    inset: 0 50%;
+    border-width: 0 0 0 2px;
+}
+
+.login__photo::after {
+    top: 50%;
+    left: 50%;
+    width: 30%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.login__caption {
+    position: absolute;
+    inset: auto var(--space-2) var(--space-2);
+    z-index: 1;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+/* --- Panel formularza --- */
+.login__panel {
+    grid-area: panel;
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: 36rem;
+    margin-inline: auto;
+    padding: var(--space-3) var(--space-2);
+}
+
+.login__terminal {
+    justify-self: start;
+}
+
+.login__heading {
+    font-size: clamp(1.75rem, 3vw + 0.75rem, 2.5rem);
+    font-weight: 700;
+}
+
+.login-form {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-1);
+}
+
+/* Karta opcji z opisem ZAWSZE pod tytułem (nadpisuje układ z sekcji 12) */
+.option-card--stacked {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "radio label"
+        ".     note";
+    padding-block: var(--space-2);
+}
+
+.option-card--stacked .option-card__note {
+    max-width: none;
+    font-family: var(--font-body);
+    letter-spacing: 0;
+    text-align: left;
+    color: var(--color-text-muted);
+}
+
+.option-card__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.option-card__title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.option-card--stacked:has(input:checked) .label {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+.login__footer {
+    grid-area: footer;
+    display: grid;
+    align-content: start;
+    gap: var(--space-xs);
+    justify-items: center;
+    max-width: 36rem;
+    margin: 0 auto var(--space-3);
+    padding: var(--space-2);
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--color-text-subtle);
+}
+
+/* --- Strona 404 --- */
+.not-found {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: var(--space-2);
+}
+
+.not-found__card {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    width: min(32rem, 100%);
+    text-align: center;
+}
+
+.not-found__code {
+    font-size: clamp(5rem, 15vw, 8rem);
+    color: var(--color-brand-strong);
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    .login__hero {
+        padding: var(--space-4) var(--space-3);
+    }
+
+    .login__panel {
+        padding: var(--space-4) var(--space-3) var(--space-3);
+    }
+}
+
+/* --- Desktop: od 1024 px — ekran dzielony --- */
+@media (min-width: 64rem) {
+    .login {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        grid-template-rows: 1fr auto;
+        grid-template-areas:
+            "hero panel"
+            "hero footer";
+    }
+
+    .login__hero {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100dvh;
+        align-content: center;
+        padding-inline: var(--space-4);
+    }
+
+    .login__photo {
+        display: block;
+    }
+
+    .login__panel {
+        align-content: center;
+    }
+}
+
+/* ==========================================================================
+   15. Podgląd wydruku A4 i @media print
+   Na ekranie: pasek aplikacji + panel narzędzi + biała "kartka" A4.
+   Na papierze: tylko kartka (sekcja @media print na końcu).
+   ========================================================================== */
+
+/* --- Pasek aplikacji --- */
+.print-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface-sunken);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.print-bar__nav {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.print-bar .topbar__link--account {
+    margin-left: auto;
+}
+
+/* --- Panel narzędzi nad kartką --- */
+.print-page {
+    display: grid;
+    gap: var(--space-3);
+    padding-bottom: var(--space-4);
+}
+
+.print-toolbar {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.print-toolbar__back {
+    justify-self: start;
+}
+
+.print-toolbar__title {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.print-toolbar__title .page-title {
+    font-size: clamp(1.375rem, 2vw + 0.75rem, 1.75rem);
+}
+
+.print-toolbar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.print-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.75rem;
+    background-color: var(--color-surface-sunken);
+    border-radius: var(--radius);
+}
+
+.print-meta > div {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+.print-meta dt {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+.print-meta dt::after {
+    content: ":";
+}
+
+.print-meta dd {
+    margin: 0;
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-brand-strong);
+}
+
+/* --- Kartka A4: zawsze jasna, niezależnie od motywu --- */
+.sheet {
+    /* Lokalne nadpisanie tokenów — ten sam trik co w .login__hero */
+    --color-heading: #111111;
+    --color-text: #1b1c1c;
+    --color-text-muted: #454a3f;
+    --color-text-subtle: #6b7263;
+    --color-surface: #f1f2ef;
+    --color-surface-raised: #e3e5e0;
+    --color-border: #c9ccc4;
+    --color-brand-strong: #396a00;
+
+    display: grid;
+    gap: var(--space-2);
+    width: min(210mm, 100% - 2rem);
+    margin-inline: auto;
+    padding: var(--space-2);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--color-text);
+    background-color: #ffffff;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 20px 50px rgb(0 0 0 / 0.5);
+}
+
+.sheet a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.sheet__header {
+    display: grid;
+    gap: var(--space-2);
+    align-items: start;
+}
+
+.sheet__address {
+    font-style: normal;
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+}
+
+.sheet__logo {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1.1;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.sheet__logo .brand__accent {
+    color: var(--color-brand-strong);
+}
+
+.sheet__title {
+    display: grid;
+    font-size: 1.375rem;
+}
+
+.sheet__title small {
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    color: var(--color-text-muted);
+}
+
+.sheet__id {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-sm);
+}
+
+.sheet__id > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+}
+
+.sheet__id dt {
+    color: var(--color-text-muted);
+}
+
+.sheet__id dt::after {
+    content: ":";
+}
+
+.sheet__id dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.sheet__number {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    color: var(--color-heading);
+}
+
+/* Sekcja formularza z szarym paskiem tytułu */
+.sheet__section {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    background-color: var(--color-surface);
+    border-radius: var(--radius-sm);
+}
+
+.sheet__heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1);
+    padding: var(--space-xs) var(--space-1);
+    font-size: 0.9375rem;
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-sm);
+}
+
+.sheet__heading small {
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--color-text-muted);
+}
+
+.sheet__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    padding: 0 var(--space-1);
+}
+
+.sheet__fact--wide {
+    grid-column: 1 / -1;
+}
+
+.sheet__facts dt,
+.sheet__label {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.sheet__label {
+    padding-inline: var(--space-1);
+}
+
+.sheet__facts dd {
+    margin: 0;
+    font-weight: 500;
+    color: var(--color-heading);
+}
+
+.sheet__box {
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-sm);
+}
+
+.sheet__claims {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sheet__claim {
+    padding: var(--space-1);
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-sm);
+}
+
+.sheet__claim--checked {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+.sheet__small {
+    padding-inline: var(--space-1);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+/* Linia do podpisu zamiast podkreślników "____" */
+.sheet__sign {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+.sheet__blank {
+    flex: 1 1 6rem;
+    min-height: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.sheet__blank--short {
+    flex: 0 1 6rem;
+}
+
+.sheet__signatures,
+.sheet__bottom {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.sheet__signatures .sheet__sign {
+    margin-top: var(--space-3);
+}
+
+/* Miejsce na kod QR — szachownica jako zaślepka */
+.sheet__qr {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.sheet__qr-code {
+    width: 5.5rem;
+    aspect-ratio: 1;
+    background: repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0 / 1.375rem 1.375rem;
+    border: 4px solid #111;
+}
+
+.sheet__qr-title {
+    font-size: 1.25rem;
+}
+
+.sheet__url {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    word-break: break-all;
+    color: var(--color-brand-strong) !important; /* wyjątek: .sheet a dziedziczy kolor */
+}
+
+.sheet__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+.site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    border-top: 1px solid var(--color-border-subtle);
+}
+
+/* --- Tablet: od 768 px — układ jak na papierze --- */
+@media (min-width: 48rem) {
+    .print-bar {
+        padding-inline: var(--space-3);
+    }
+
+    .print-toolbar {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        padding: var(--space-2) var(--space-3);
+    }
+
+    .print-toolbar__actions,
+    .print-meta {
+        grid-column: 1 / -1;
+    }
+
+    .sheet {
+        padding: 12mm;
+    }
+
+    .sheet__header {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+
+    .sheet__title {
+        text-align: center;
+    }
+
+    .sheet__signatures {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sheet__bottom {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+}
+
+/* --- Desktop: od 1024 px — menu w jednym rzędzie z logo --- */
+@media (min-width: 64rem) {
+    .print-bar__nav {
+        flex: 0 1 auto;
+        margin-left: auto;
+    }
+
+    .print-bar .topbar__link--account {
+        margin-left: 0;
+    }
+
+    /* Sekcja 7 ustawia menu w pionie (dla sidebara) — tu chcemy poziom */
+    .print-bar .main-nav__list {
+        flex-direction: row;
+    }
+
+    .print-bar .main-nav__list > li:first-child {
+        margin-bottom: 0;
+    }
+}
+
+/* --- Wydruk: tylko kartka, bez interfejsu ---
+   @page ustawia rozmiar papieru i marginesy drukarki. */
+@page {
+    size: A4;
+    margin: 5mm;
+}
+
+@media print {
+    .print-bar,
+    .print-toolbar,
+    .site-footer {
+        display: none;
+    }
+
+    /* color-scheme: dark z sekcji 1 maluje ciemne płótno także na marginesach kartki */
+    :root {
+        color-scheme: light;
+        background: #ffffff;
+    }
+
+    body {
+        background: #ffffff;
+    }
+
+    .print-page {
+        display: block;
+        padding: 0;
+    }
+
+    /* Mniejsze odstępy niż na ekranie — cały protokół mieści się na jednej A4 */
+    .sheet {
+        gap: 3mm;
+        width: auto;
+        margin: 0;
+        padding: 0;
+        font-size: 9pt;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .sheet__section {
+        gap: 1.5mm;
+        padding: 3mm;
+    }
+
+    .sheet__signatures,
+    .sheet__bottom {
+        gap: 3mm;
+    }
+
+    .sheet__signatures .sheet__sign {
+        margin-top: 5mm;
+    }
+
+    /* Na papierze zawsze układ "tabletowy" — A4 (ok. 756 px) jest węższe niż próg 48rem */
+    .sheet__header {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+
+    .sheet__title {
+        text-align: center;
+    }
+
+    .sheet__signatures {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sheet__bottom {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+
+    /* Sekcja nie rozdziela się między dwie kartki */
+    .sheet__section {
+        break-inside: avoid;
+    }
+
+    /* Przeglądarki domyślnie pomijają tła przy druku — tu tło niesie znaczenie */
+    .sheet__claim--checked,
+    .sheet__qr-code {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}
+
+/* ==========================================================================
+   16. Widoki mobilne (/m/*, /status/*)
+   Szkielet "aplikacji": pasek u góry, przewijana treść, menu u dołu.
+   Na szerokim ekranie kolumna o szerokości telefonu na środku.
+   ========================================================================== */
+.m-app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    width: 100%;
+    max-width: 30rem;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin-inline: auto;
+}
+
+/* --- Górny pasek --- */
+.m-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    background-color: color-mix(in srgb, var(--color-surface-sunken) 92%, transparent);
+    border-bottom: 1px solid var(--color-border-subtle);
+    backdrop-filter: blur(12px);
+}
+
+.m-header__brand .brand__name {
+    font-size: 1.25rem;
+}
+
+.m-header__brand .brand__tagline {
+    color: var(--color-brand-strong);
+}
+
+.m-header__switch {
+    margin-left: auto;
+}
+
+.m-header__switch .segmented__link {
+    padding: var(--space-xs) var(--space-1);
+    font-size: 0.75rem;
+}
+
+.m-header__back {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem; /* cel dotyku */
+    font-size: 1.5rem;
+    text-decoration: none;
+    color: var(--color-text);
+    border-radius: var(--radius);
+}
+
+.m-header__back:hover {
+    opacity: 1;
+    background-color: var(--color-surface-raised);
+}
+
+.m-header__title {
+    display: grid;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-brand-strong);
+}
+
+.m-header__title h1 {
+    font-size: 1.25rem;
+}
+
+.m-header__title strong {
+    font-size: 1.125rem;
+    color: var(--color-heading);
+}
+
+.m-header__title small {
+    color: var(--color-text-subtle);
+}
+
+.m-header__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: auto;
+}
+
+.m-header :is(.btn, .topbar__link) {
+    white-space: nowrap;
+}
+
+/* --- Treść --- */
+.m-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-2);
+}
+
+.m-page-head {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.m-page-head__title {
+    font-size: 1.5rem;
+}
+
+.m-page-head__title .badge {
+    font-size: 0.875rem;
+    vertical-align: middle;
+}
+
+/* Nagłówek z nadtytułem w <small> */
+.m-heading {
+    font-size: 1.5rem;
+}
+
+.m-heading small {
+    display: block;
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    color: var(--color-brand-strong);
+}
+
+.m-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.m-footnote {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+/* --- Karta sprawy --- */
+.m-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    padding: var(--space-2);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border-subtle);
+    border-top: 4px solid var(--color-brand);
+    border-radius: var(--radius-lg);
+}
+
+/* Pilna / odrzucona — czerwony pasek po lewej zamiast zielonego u góry */
+.m-card--danger {
+    border-top-color: var(--color-border-subtle);
+    border-left: 4px solid var(--color-danger);
+}
+
+.m-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+}
+
+.m-card__intro {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+/* m-card__title bywa h2 albo <legend> — stąd jawne style nagłówka */
+.m-card__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.m-card__title > small:not(.label) {
+    font-size: 0.75rem;
+    color: var(--color-text-subtle);
+}
+
+.m-card__product {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--color-heading);
+}
+
+.m-card__product small {
+    display: block;
+    font-weight: 400;
+    color: var(--color-text-subtle);
+}
+
+.m-card__meta {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+}
+
+.m-card__foot {
+    display: grid;
+    gap: var(--space-1);
+    padding-top: var(--space-1);
+    border-top: 1px solid var(--color-border-subtle);
+}
+
+.m-card__form {
+    display: grid;
+}
+
+/* --- Wewnętrzny "boks" w karcie --- */
+.m-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.875rem;
+    background-color: var(--color-surface);
+    border-radius: var(--radius);
+}
+
+.m-row a[href^="tel:"]:not(.btn) {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* Boks z treścią w pionie */
+.m-row--block {
+    display: grid;
+    gap: var(--space-xs);
+    justify-content: stretch;
+    font-style: normal;
+}
+
+/* --- Podgląd SMS: tekst ucięty do 2 linii --- */
+.m-sms {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface);
+    border-radius: var(--radius);
+}
+
+.m-sms__text {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-style: italic;
+    color: var(--color-text-muted);
+}
+
+.m-sms__text p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+/* --- Formularz oceny (rzeczoznawca) --- */
+.m-form {
+    gap: var(--space-3);
+}
+
+.m-sla {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-danger-text);
+}
+
+/* Karta opcji "odrzucona" — czerwona ramka po zaznaczeniu */
+.option-card--danger .option-card__title {
+    color: var(--color-danger-text);
+}
+
+.option-card--danger:has(input:checked) {
+    background-color: var(--color-danger-soft);
+    border-color: var(--color-danger);
+}
+
+/* <details>/<summary> — natywne rozwijanie bez JavaScriptu */
+.m-details {
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface);
+    border-radius: var(--radius);
+}
+
+.m-details summary {
+    padding-block: var(--space-1);
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.m-details[open] summary {
+    margin-bottom: var(--space-1);
+}
+
+/* Pasek zatwierdzenia przyklejony do dołu ekranu */
+.m-submit {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    gap: var(--space-1);
+    margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
+    padding: var(--space-2);
+    background-color: var(--color-surface-sunken);
+    border-top: 1px solid var(--color-border-subtle);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.m-submit__info {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+/* --- Oś czasu: kropki i linia z pseudoelementów --- */
+.timeline {
+    display: grid;
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.timeline__step {
+    position: relative;
+    display: grid;
+    gap: var(--space-xs);
+    padding: 0 0 var(--space-3) 2.75rem;
+}
+
+/* Kropka etapu */
+.timeline__step::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-on-brand);
+    background-color: var(--color-surface-raised);
+    border-radius: 50%;
+}
+
+/* Linia łącząca z następnym etapem */
+.timeline__step::after {
+    content: "";
+    position: absolute;
+    top: 1.75rem;
+    bottom: 0;
+    left: calc(0.875rem - 1px);
+    width: 2px;
+    background-color: var(--color-border);
+}
+
+.timeline__step:last-child::after {
+    display: none;
+}
+
+.timeline__step--done::before {
+    content: "✓";
+    background-color: var(--color-brand);
+}
+
+.timeline__step--done::after {
+    background-color: var(--color-brand);
+}
+
+/* Bieżący etap: atrybut dostępności steruje wyglądem */
+.timeline__step[aria-current="step"]::before {
+    box-shadow: 0 0 0 6px var(--color-brand-soft);
+}
+
+.timeline__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: 1rem;
+}
+
+.timeline__step:not(.timeline__step--done) .timeline__title {
+    color: var(--color-text-muted);
+}
+
+.timeline__note {
+    margin-top: var(--space-1);
+}
+
+/* --- Zielona karta wyniku (decyzja) --- */
+.m-hero {
+    --color-heading: #0d2000;
+    --color-brand-strong: #0d2000;
+
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    font-size: 0.875rem;
+    color: #0d2000;
+    background-color: var(--color-brand);
+    border-radius: var(--radius-lg);
+}
+
+.m-hero__badge {
+    justify-self: start;
+    padding: var(--space-xs) var(--space-1);
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-brand-strong);
+    background-color: rgb(13 32 0 / 0.15);
+    border-radius: var(--radius-sm);
+}
+
+.m-hero .m-heading {
+    font-size: 1.75rem;
+}
+
+.m-hero__product {
+    padding: var(--space-1) var(--space-2);
+    color: #e2e2e2;
+    background-color: rgb(0 0 0 / 0.75);
+    border-radius: var(--radius);
+}
+
+.m-hero__product strong {
+    color: #ffffff;
+}
+
+/* --- Nawigacja okruszkowa w widoku decyzji --- */
+.m-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.m-crumbs a {
+    color: var(--color-text-muted);
+    text-decoration: none;
+}
+
+.m-options {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+}
+
+.m-options dd {
+    margin: 0;
+}
+
+/* --- Godziny otwarcia --- */
+.m-hours {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    background-color: var(--color-surface);
+    border-radius: var(--radius);
+}
+
+.m-hours caption {
+    padding-bottom: var(--space-1);
+    text-align: left;
+}
+
+.m-hours :is(th, td) {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.m-hours tr:last-child :is(th, td) {
+    border-bottom: 0;
+}
+
+.m-hours th {
+    font-weight: 400;
+    text-align: left;
+}
+
+.m-hours td {
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-align: right;
+    color: var(--color-heading);
+}
+
+.m-hours__closed {
+    color: var(--color-text-subtle) !important; /* wyjątek dla wiersza "Nieczynne" */
+}
+
+/* --- Przyciski akcji pod treścią --- */
+.m-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1);
+}
+
+.m-actions__main {
+    grid-column: 1 / -1;
+}
+
+/* --- Dolne menu aplikacji --- */
+.m-tabbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    background-color: color-mix(in srgb, var(--color-surface-sunken) 95%, transparent);
+    border-top: 1px solid var(--color-border-subtle);
+    backdrop-filter: blur(12px);
+}
+
+.m-tabbar__list {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column; /* tyle kolumn, ile pozycji w menu */
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.m-tabbar__link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: 3.5rem;
+    padding: var(--space-1);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    border-top: 3px solid transparent;
+}
+
+.m-tabbar__link:hover {
+    opacity: 1;
+    color: var(--color-text);
+}
+
+.m-tabbar__link[aria-current="page"] {
+    color: var(--color-brand-strong);
+    border-top-color: var(--color-brand);
+}
+
+/* --- Szerszy ekran: "telefon" na środku z obramowaniem --- */
+@media (min-width: 30rem) {
+    .m-app {
+        border-inline: 1px solid var(--color-border-subtle);
     }
 }

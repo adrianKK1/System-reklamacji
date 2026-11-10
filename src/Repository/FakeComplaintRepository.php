@@ -150,10 +150,10 @@ final class FakeComplaintRepository
     public function listSummary(): array
     {
         return [
-            ['label' => 'Wszystkie aktywne', 'value' => 27, 'note' => null],
-            ['label' => 'Pilne (< 48h SLA)', 'value' => 3, 'note' => 'Wymaga akcji'],
-            ['label' => 'Gotowe do odbioru', 'value' => 5, 'note' => 'Półka wydań'],
-            ['label' => 'Wysłane do GROM', 'value' => 12, 'note' => null],
+            ['label' => 'Wszystkie aktywne', 'value' => 27, 'note' => null, 'tone' => null],
+            ['label' => 'Pilne (< 48h SLA)', 'value' => 3, 'note' => 'Wymaga akcji', 'tone' => 'danger'],
+            ['label' => 'Gotowe do odbioru', 'value' => 5, 'note' => 'Półka wydań', 'tone' => 'success'],
+            ['label' => 'Wysłane do GROM', 'value' => 12, 'note' => null, 'tone' => null],
         ];
     }
 
@@ -171,9 +171,9 @@ final class FakeComplaintRepository
     public function todaySummary(): array
     {
         return [
-            ['label' => 'Pilne terminy (< 48h)', 'value' => 2, 'unit' => 'zgłoszenia', 'note' => 'Termin mija jutro o 23:59 (UOKiK)'],
-            ['label' => 'Nowe z Gromadzkiej', 'value' => 4, 'unit' => 'pary w koszu', 'note' => 'Dostarczone o 09:15 kurierem'],
-            ['label' => 'Do wydania w salonie', 'value' => 3, 'unit' => 'zgłoszenia', 'note' => 'Regał A-04 i zaplecze ALP'],
+            ['label' => 'Pilne terminy (< 48h)', 'value' => 2, 'unit' => 'zgłoszenia', 'note' => 'Termin mija jutro o 23:59 (UOKiK)', 'tone' => 'danger'],
+            ['label' => 'Nowe z Gromadzkiej', 'value' => 4, 'unit' => 'pary w koszu', 'note' => 'Dostarczone o 09:15 kurierem', 'tone' => 'success'],
+            ['label' => 'Do wydania w salonie', 'value' => 3, 'unit' => 'zgłoszenia', 'note' => 'Regał A-04 i zaplecze ALP', 'tone' => null],
         ];
     }
 
@@ -183,19 +183,19 @@ final class FakeComplaintRepository
         return [
             ['number' => 'ALP/2026/098', 'receivedAt' => '24.05 09:15', 'customer' => 'Adam Nowak', 'phone' => '501 234 567',
                 'product' => 'Puma Future 7 Ultimate FG/AG (r. 44)', 'damage' => 'Pęknięcie cholewki Fuzionfit',
-                'verdict' => 'Zasadna – wada fabryczna', 'settlement' => 'Zwrot przelewem: 899,00 PLN',
+                'verdict' => 'Zasadna – wada fabryczna', 'verdictTone' => 'success', 'settlement' => 'Zwrot przelewem: 899,00 PLN',
                 'task' => 'Wyślij maila do księgowej + SMS/mail do klienta.', 'action' => 'Oznacz: wysłano powiadomienie'],
             ['number' => 'ALP/2026/099', 'receivedAt' => '24.05 09:15', 'customer' => 'Michał Wiśniewski', 'phone' => '609 876 543',
                 'product' => 'Adidas Predator Elite LL FG (r. 42)', 'damage' => 'Rozcięcie mechaniczne (gra na orliku)',
-                'verdict' => 'Odrzucona – uszkodzenie mech.', 'settlement' => 'W sklepie (kosz A-04)',
+                'verdict' => 'Odrzucona – uszkodzenie mech.', 'verdictTone' => 'danger', 'settlement' => 'W sklepie (kosz A-04)',
                 'task' => 'Wyślij SMS z zaproszeniem po odbiór butów z odmownym protokołem rzeczoznawcy.', 'action' => 'Oznacz: wysłano powiadomienie'],
             ['number' => 'ALP/2026/102', 'receivedAt' => '24.05 09:15', 'customer' => 'Kacper Bąk', 'phone' => '792 334 112',
                 'product' => 'Nike Phantom GX 2 Pro (r. 43)', 'damage' => 'Rozwarstwienie podeszwy FG',
-                'verdict' => 'Zasadna – wymiana na nową parę', 'settlement' => 'Wydanie nowej pary',
+                'verdict' => 'Zasadna – wymiana na nową parę', 'verdictTone' => 'success', 'settlement' => 'Wydanie nowej pary',
                 'task' => 'Ściągnij ze stanu sklepu ALP lub zamów parę z magazynu centralnego. Stan w ALP: 1 para (półka B-12).', 'action' => 'Oznacz: przygotowano parę'],
             ['number' => 'ALP/2026/104', 'receivedAt' => '24.05 09:15', 'customer' => 'Jakub Mazur', 'phone' => '515 990 881',
                 'product' => 'Mizuno Morelia Neo IV Beta MIJ', 'damage' => 'Mikropęknięcie szwu noska',
-                'verdict' => 'Zasadna – naprawa serwisowa', 'settlement' => 'W sklepie (gotowe)',
+                'verdict' => 'Zasadna – naprawa serwisowa', 'verdictTone' => null, 'settlement' => 'W sklepie (gotowe)',
                 'task' => 'Gotowe do odbioru po skutecznej naprawie fabrycznej.', 'action' => 'Oznacz: wysłano powiadomienie'],
         ];
     }
@@ -221,9 +221,9 @@ final class FakeComplaintRepository
     public function reportKpis(): array
     {
         return [
-            ['label' => 'Przyjęte zgłoszenia', 'value' => '142', 'note' => '+18% vs wrzesień 2026'],
-            ['label' => 'Odsetek zasadnych (uznane)', 'value' => '64%', 'note' => '91 uznanych / 51 odrzuconych'],
-            ['label' => 'Główna marka w zgłoszeniach', 'value' => 'Nike 58%', 'note' => '82 pary zgłoszone w październiku'],
+            ['label' => 'Przyjęte zgłoszenia', 'value' => '142', 'note' => '+18% vs wrzesień 2026', 'tone' => null],
+            ['label' => 'Odsetek zasadnych (uznane)', 'value' => '64%', 'note' => '91 uznanych / 51 odrzuconych', 'tone' => 'success'],
+            ['label' => 'Główna marka w zgłoszeniach', 'value' => 'Nike 58%', 'note' => '82 pary zgłoszone w październiku', 'tone' => null],
         ];
     }
 
@@ -252,20 +252,20 @@ final class FakeComplaintRepository
     public function shipments(): array
     {
         return [
-            ['receivedAt' => '2026-10-25 16:30', 'customer' => 'Marcin Lewandowski', 'order' => 'WWW/2026/10/8920', 'employee' => 'Amelia Wiatrzyk', 'content' => 'Zwrot 14 dni – buty r. 43', 'status' => 'Wysłano kurierem DPD'],
-            ['receivedAt' => '2026-10-26 11:15', 'customer' => 'Piotr Zieliński', 'order' => 'WWW/2026/10/8944', 'employee' => 'Kacper Świątek', 'content' => 'Reklamacja online – rękawice bramkarskie', 'status' => 'Oczekuje na kuriera'],
-            ['receivedAt' => '2026-10-26 14:00', 'customer' => 'Jakub Błaszczykowski', 'order' => 'WWW/2026/10/8951', 'employee' => 'Amelia Wiatrzyk', 'content' => 'Wymiana rozmiaru – koszulka termiczna', 'status' => 'Oczekuje na kuriera'],
-            ['receivedAt' => '2026-10-24 18:20', 'customer' => 'Bartosz Kapustka', 'order' => 'WWW/2026/10/8895', 'employee' => 'Adrian Kida', 'content' => 'Zwrot www – spodenki meczowe', 'status' => 'Wysłano kurierem DPD'],
+            ['receivedAt' => '2026-10-25 16:30', 'customer' => 'Marcin Lewandowski', 'order' => 'WWW/2026/10/8920', 'employee' => 'Amelia Wiatrzyk', 'content' => 'Zwrot 14 dni – buty r. 43', 'status' => 'Wysłano kurierem DPD', 'statusTone' => 'success'],
+            ['receivedAt' => '2026-10-26 11:15', 'customer' => 'Piotr Zieliński', 'order' => 'WWW/2026/10/8944', 'employee' => 'Kacper Świątek', 'content' => 'Reklamacja online – rękawice bramkarskie', 'status' => 'Oczekuje na kuriera', 'statusTone' => 'warning'],
+            ['receivedAt' => '2026-10-26 14:00', 'customer' => 'Jakub Błaszczykowski', 'order' => 'WWW/2026/10/8951', 'employee' => 'Amelia Wiatrzyk', 'content' => 'Wymiana rozmiaru – koszulka termiczna', 'status' => 'Oczekuje na kuriera', 'statusTone' => 'warning'],
+            ['receivedAt' => '2026-10-24 18:20', 'customer' => 'Bartosz Kapustka', 'order' => 'WWW/2026/10/8895', 'employee' => 'Adrian Kida', 'content' => 'Zwrot www – spodenki meczowe', 'status' => 'Wysłano kurierem DPD', 'statusTone' => 'success'],
         ];
     }
 
     public function expertKpis(): array
     {
         return [
-            ['label' => 'Pilne do rozpatrzenia dziś', 'value' => 2, 'note' => 'Przekazanie kurierowi do ALP < 12:00'],
-            ['label' => 'W kolejce (Gromadzka)', 'value' => 9, 'note' => 'Średni czas analizy: 1,4 dnia'],
-            ['label' => 'U szewca (w naprawie)', 'value' => 4, 'note' => 'Grzegórzki Hub – klejenie / szycie'],
-            ['label' => 'Zwrócone do ALP dziś', 'value' => 6, 'note' => 'Przekazano z orzeczeniem eksperta'],
+            ['label' => 'Pilne do rozpatrzenia dziś', 'value' => 2, 'note' => 'Przekazanie kurierowi do ALP < 12:00', 'tone' => 'danger'],
+            ['label' => 'W kolejce (Gromadzka)', 'value' => 9, 'note' => 'Średni czas analizy: 1,4 dnia', 'tone' => 'success'],
+            ['label' => 'U szewca (w naprawie)', 'value' => 4, 'note' => 'Grzegórzki Hub – klejenie / szycie', 'tone' => null],
+            ['label' => 'Zwrócone do ALP dziś', 'value' => 6, 'note' => 'Przekazano z orzeczeniem eksperta', 'tone' => 'success'],
         ];
     }
 
