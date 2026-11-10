@@ -4,33 +4,40 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-final class ComplaintController extends AppController
+final class ComplaintController extends StorePanelController
 {
     private const CONSIDERATION_DAYS = 14;
 
+    /** Rejestr reklamacji z filtrami (ALP / GROM). */
+    public function index(): void
+    {
+        $source = ($_GET['source'] ?? 'alp') === 'grom' ? 'grom' : 'alp';
+        $filter = (string) ($_GET['filter'] ?? 'all');
+
+        $this->renderStore('complaints', [
+            'pageTitle' => 'Rejestr reklamacji',
+            'source' => $source,
+            'activeFilter' => $filter,
+            'summary' => $this->repository->listSummary(),
+            'filters' => $this->repository->listFilters(),
+            'complaints' => $this->repository->complaints(),
+            'totalCount' => 18,
+        ], $source);
+    }
+
+    /** Formularz przyjęcia nowej reklamacji. */
     public function create(): void
     {
         $receivedAt = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Warsaw'));
-        $deadline = $receivedAt->modify('+' . self::CONSIDERATION_DAYS . ' days');
+        $store = $this->repository->store();
+        $nextId = 106; // TODO: kolejny numer z bazy danych
 
-        // TODO: dane sklepu, pracowników i kolejny numer protokołu pobierać z bazy danych
-        $store = [
-            'prefix' => 'ALP',
-            'name' => 'Sklep ALP',
-            'code' => 'KRK-01',
-            'city' => 'Kraków',
-            'street' => 'Aleja Pokoju',
-        ];
-        $nextId = 105;
-
-        $this->render('complaint-form', [
+        $this->renderStore('complaint-form', [
             'pageTitle' => 'Nowe zgłoszenie reklamacyjne',
-            'store' => $store,
             'protocolNumber' => sprintf('%s/%s/%d', $store['prefix'], $receivedAt->format('Y'), $nextId),
             'receivedAt' => $receivedAt,
-            'deadline' => $deadline,
+            'deadline' => $receivedAt->modify('+' . self::CONSIDERATION_DAYS . ' days'),
             'considerationDays' => self::CONSIDERATION_DAYS,
-            'todoCount' => 6,
             'sources' => [
                 'alp' => 'ALP (stacjonarnie)',
                 'grom' => 'GROM (stadion)',
@@ -58,12 +65,55 @@ final class ComplaintController extends AppController
                 'repair' => 'Naprawa (rzeczoznawca)',
                 'price-reduction' => 'Obniżenie ceny',
             ],
-            'employees' => [
-                'Amelia Wiatrzyk',
-                'Wiktoria Stankiewicz',
-                'Kacper Świątek',
-                'Adrian Kida',
-            ],
-        ]);
+            'employees' => $this->repository->employees(),
+        ], 'new');
+    }
+
+    /** Finalizacja reklamacji – wydanie towaru / rozliczenie z klientem. */
+    public function finalize(int $id): void
+    {
+        $complaint = $this->repository->find($id);
+
+        if ($complaint === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->renderStore('complaint-finalize', [
+            'pageTitle' => 'Finalizacja reklamacji ' . $complaint['number'],
+            'complaint' => $complaint,
+            'settlementOptions' => $this->repository->settlementOptions(),
+            'employees' => $this->repository->employees(),
+            'now' => new \DateTimeImmutable('now', new \DateTimeZone('Europe/Warsaw')),
+        ], 'alp');
+    }
+
+    /** Podgląd formularza A4 do wydruku. */
+    public function print(int $id): void
+    {
+        $complaint = $this->repository->find($id);
+
+        if ($complaint === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->render('complaint-print', [
+            'pageTitle' => 'Wydruk zgłoszenia ' . $complaint['number'],
+            'complaint' => $complaint,
+            'store' => $this->repository->store(),
+            'claimOptions' => ['Naprawa', 'Wymiana na nowy', 'Zwrot gotówki', 'Obniżenie ceny'],
+        ], 'base');
+    }
+
+    /** Widok mobilny: lista reklamacji dla pracownika sklepu. */
+    public function mobileIndex(): void
+    {
+        $this->render('mobile/complaints', [
+            'pageTitle' => 'Lista reklamacji',
+            'store' => $this->repository->store(),
+            'complaints' => $this->repository->complaints(),
+            'totalCount' => 142,
+        ], 'base');
     }
 }
