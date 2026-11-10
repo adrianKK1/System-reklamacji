@@ -221,9 +221,9 @@ final class FakeComplaintRepository
     public function reportKpis(): array
     {
         return [
-            ['label' => 'Przyjęte zgłoszenia', 'value' => '142', 'note' => '+18% vs wrzesień 2026'],
-            ['label' => 'Odsetek zasadnych (uznane)', 'value' => '64%', 'note' => '91 uznanych / 51 odrzuconych'],
-            ['label' => 'Główna marka w zgłoszeniach', 'value' => 'Nike 58%', 'note' => '82 pary zgłoszone w październiku'],
+            ['label' => 'Przyjęte zgłoszenia', 'value' => '142', 'note' => '+18% vs wrzesień 2026', 'tone' => null],
+            ['label' => 'Odsetek zasadnych (uznane)', 'value' => '64%', 'note' => '91 uznanych / 51 odrzuconych', 'tone' => 'success'],
+            ['label' => 'Główna marka w zgłoszeniach', 'value' => 'Nike 58%', 'note' => '82 pary zgłoszone w październiku', 'tone' => null],
         ];
     }
 
@@ -252,10 +252,10 @@ final class FakeComplaintRepository
     public function shipments(): array
     {
         return [
-            ['receivedAt' => '2026-10-25 16:30', 'customer' => 'Marcin Lewandowski', 'order' => 'WWW/2026/10/8920', 'employee' => 'Amelia Wiatrzyk', 'content' => 'Zwrot 14 dni – buty r. 43', 'status' => 'Wysłano kurierem DPD'],
-            ['receivedAt' => '2026-10-26 11:15', 'customer' => 'Piotr Zieliński', 'order' => 'WWW/2026/10/8944', 'employee' => 'Kacper Świątek', 'content' => 'Reklamacja online – rękawice bramkarskie', 'status' => 'Oczekuje na kuriera'],
-            ['receivedAt' => '2026-10-26 14:00', 'customer' => 'Jakub Błaszczykowski', 'order' => 'WWW/2026/10/8951', 'employee' => 'Amelia Wiatrzyk', 'content' => 'Wymiana rozmiaru – koszulka termiczna', 'status' => 'Oczekuje na kuriera'],
-            ['receivedAt' => '2026-10-24 18:20', 'customer' => 'Bartosz Kapustka', 'order' => 'WWW/2026/10/8895', 'employee' => 'Adrian Kida', 'content' => 'Zwrot www – spodenki meczowe', 'status' => 'Wysłano kurierem DPD'],
+            ['receivedAt' => '2026-10-25 16:30', 'customer' => 'Marcin Lewandowski', 'order' => 'WWW/2026/10/8920', 'employee' => 'Amelia Wiatrzyk', 'content' => 'Zwrot 14 dni – buty r. 43', 'status' => 'Wysłano kurierem DPD', 'statusTone' => 'success'],
+            ['receivedAt' => '2026-10-26 11:15', 'customer' => 'Piotr Zieliński', 'order' => 'WWW/2026/10/8944', 'employee' => 'Kacper Świątek', 'content' => 'Reklamacja online – rękawice bramkarskie', 'status' => 'Oczekuje na kuriera', 'statusTone' => 'warning'],
+            ['receivedAt' => '2026-10-26 14:00', 'customer' => 'Jakub Błaszczykowski', 'order' => 'WWW/2026/10/8951', 'employee' => 'Amelia Wiatrzyk', 'content' => 'Wymiana rozmiaru – koszulka termiczna', 'status' => 'Oczekuje na kuriera', 'statusTone' => 'warning'],
+            ['receivedAt' => '2026-10-24 18:20', 'customer' => 'Bartosz Kapustka', 'order' => 'WWW/2026/10/8895', 'employee' => 'Adrian Kida', 'content' => 'Zwrot www – spodenki meczowe', 'status' => 'Wysłano kurierem DPD', 'statusTone' => 'success'],
         ];
     }
 

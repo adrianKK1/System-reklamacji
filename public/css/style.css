@@ -39,6 +39,8 @@
     /* Semantyka statusów */
     --color-success: var(--color-brand);
     --color-warning: #eab308;
+    --color-warning-text: #fcd34d;
+    --color-warning-soft: rgb(234 179 8 / 0.16);
     --color-danger: #ef4444;
     --color-danger-text: #ffb4ab;              /* czytelny czerwony tekst na ciemnym tle */
     --color-danger-soft: rgb(239 68 68 / 0.16); /* tło tagów "pilne" / "odrzucona" */
@@ -92,6 +94,8 @@
 
     --color-danger-text: #ba1a1a;
     --color-danger-soft: rgb(239 68 68 / 0.12);
+    --color-warning-text: #7a5500;
+    --color-warning-soft: rgb(234 179 8 / 0.18);
 
     --shadow-card: 0 4px 16px rgb(0 0 0 / 0.06);
 }
@@ -1892,5 +1896,215 @@ legend {
 
     .task-card__call {
         align-self: center;
+    }
+}
+
+/* ==========================================================================
+   11. Statystyki i raporty
+   Rankingi z paskami <meter>, formularz w jednej belce, tag "oczekuje".
+   ========================================================================== */
+
+/* --- Dwa panele rankingów: jeden pod drugim, na desktopie obok siebie --- */
+.report-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+.ranking-panel {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+}
+
+/* --- Ranking: nazwa i wartość w rzędzie, pasek pod spodem --- */
+.ranking {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ranking__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-2);
+}
+
+.ranking__name {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-heading);
+}
+
+.ranking__value {
+    font-size: 0.75rem;
+    white-space: nowrap;
+    color: var(--color-text-subtle);
+}
+
+.ranking__value strong {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--color-heading);
+}
+
+/* Pierwsza pozycja wyróżniona zielenią */
+.ranking__item:first-child .ranking__value strong {
+    color: var(--color-brand-strong);
+}
+
+/* Numeracja jako kółka — licznik CSS zamiast liczb pisanych w HTML */
+.ranking--numbered {
+    counter-reset: rank;
+}
+
+.ranking--numbered .ranking__name::before {
+    counter-increment: rank;
+    content: counter(rank);
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: var(--space-1);
+    font-size: 0.75rem;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+    border-radius: 50%;
+}
+
+.ranking--numbered .ranking__item--leader .ranking__name::before {
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+.ranking__item--leader {
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface);
+    border-radius: var(--radius);
+}
+
+/* --- Pasek <meter> ---
+   Każda przeglądarka rysuje go inaczej, więc stylujemy jej pseudoelementy:
+   ::-webkit-meter-* (Chrome, Edge, Safari) i ::-moz-meter-bar (Firefox). */
+.ranking__bar {
+    grid-column: 1 / -1; /* pasek na całą szerokość pod nazwą i wartością */
+    width: 100%;
+    height: 0.5rem;
+    background: var(--color-surface-raised);
+    border: 0;
+    border-radius: var(--radius-full);
+}
+
+.ranking__bar::-webkit-meter-bar {
+    height: 0.5rem;
+    background: var(--color-surface-raised);
+    border: 0;
+    border-radius: var(--radius-full);
+}
+
+.ranking__bar::-webkit-meter-optimum-value {
+    background: var(--color-text-subtle);
+    border-radius: var(--radius-full);
+}
+
+.ranking__bar::-moz-meter-bar {
+    background: var(--color-text-subtle);
+    border-radius: var(--radius-full);
+}
+
+.ranking__item:first-child .ranking__bar::-webkit-meter-optimum-value {
+    background: var(--color-brand);
+}
+
+.ranking__item:first-child .ranking__bar::-moz-meter-bar {
+    background: var(--color-brand);
+}
+
+.ranking__total {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+/* Zielona etykieta (np. "lider punktu") */
+.label--brand {
+    font-style: normal;
+    color: var(--color-on-brand);
+    background-color: var(--color-brand);
+}
+
+/* Ramka z informacją */
+.callout {
+    padding: var(--space-2);
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface);
+    border-left: 3px solid var(--color-brand);
+    border-radius: var(--radius);
+}
+
+.callout::before {
+    content: "ℹ ";
+    color: var(--color-brand-strong);
+}
+
+/* --- Formularz w jednej belce (pola + przycisk) --- */
+.inline-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background-color: var(--color-surface);
+    border-radius: var(--radius-lg);
+}
+
+/* Kod w tabeli (nr zamówienia) — zielony, o stałej szerokości znaków */
+.data-table__code {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-brand-strong);
+}
+
+.tag--warning {
+    color: var(--color-warning-text);
+    background-color: var(--color-warning-soft);
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    /* Trzy pola obok siebie, przycisk w osobnym rzędzie na całą szerokość */
+    .inline-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: end;
+    }
+
+    .inline-form > .btn {
+        grid-column: 1 / -1;
+    }
+}
+
+/* --- Desktop: od 1024 px --- */
+@media (min-width: 64rem) {
+    .report-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Przycisk dołącza do pól w tym samym rzędzie */
+    .inline-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    }
+
+    .inline-form > .btn {
+        grid-column: auto;
     }
 }
