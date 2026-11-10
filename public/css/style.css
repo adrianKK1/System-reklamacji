@@ -2108,3 +2108,257 @@ legend {
         grid-column: auto;
     }
 }
+
+/* ==========================================================================
+   12. Okno dialogowe — finalizacja odbioru
+   <dialog open> bez JavaScriptu jest NIEmodalny, więc nie ma ::backdrop
+   (ten działa tylko po showModal()). Tło przyciemniamy ogromnym cieniem.
+   ========================================================================== */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 50; /* nad przyklejonym topbarem (z-index: 20) */
+    display: flex;
+    flex-direction: column;
+    width: min(46rem, 100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+    margin: auto; /* z inset: 0 wyśrodkowuje okno w pionie i poziomie */
+    padding: 0;
+    color: var(--color-text);
+    background-color: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
+    border-top: 4px solid var(--color-brand);
+    border-radius: var(--radius-lg);
+    /* Cień 100vmax w każdą stronę zakrywa cały ekran = przyciemnione tło */
+    box-shadow:
+        0 0 0 100vmax rgb(0 0 0 / 0.72),
+        var(--shadow-card);
+}
+
+/* --- Nagłówek: kontekst, tytuł, przycisk zamknięcia w prawym rogu --- */
+.modal__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-xs) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.modal__context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+.modal__title {
+    grid-column: 1;
+    font-size: clamp(1.25rem, 2vw + 0.75rem, 1.75rem);
+}
+
+.modal__close {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem; /* cel dotyku */
+    font-size: 1.75rem;
+    line-height: 1;
+    text-decoration: none;
+    color: var(--color-text-muted);
+    border-radius: var(--radius);
+}
+
+.modal__close:hover {
+    opacity: 1;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+}
+
+/* --- Treść przewija się, nagłówek i stopka zostają na miejscu --- */
+.modal__form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0; /* pozwala dziecku z overflow faktycznie się przewijać */
+}
+
+.modal__body {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    overflow-y: auto;
+}
+
+.modal__row {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.modal__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-surface);
+    border-top: 1px solid var(--color-border-subtle);
+}
+
+.modal__footer > * {
+    flex: 1 1 auto; /* na telefonie przyciski na całą szerokość */
+}
+
+/* --- Karta podsumowania reklamacji --- */
+.summary-card {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-2);
+    background-color: var(--color-surface);
+    border-radius: var(--radius-lg);
+}
+
+.summary-card__title {
+    text-transform: none;
+}
+
+.summary-card__code {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+.summary-card__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0;
+}
+
+.summary-card__fact {
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius);
+}
+
+.summary-card__fact dt {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+}
+
+.summary-card__fact dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--color-heading);
+}
+
+.summary-card__fact small {
+    display: block;
+    font-weight: 400;
+    color: var(--color-text-subtle);
+}
+
+.summary-card__fact--price dd {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--color-brand-strong);
+}
+
+/* --- Karty opcji: widoczne radio, zaznaczona dostaje zieloną ramkę --- */
+.option-group {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.option-group__hint {
+    color: var(--color-brand-strong);
+}
+
+.option-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "radio label"
+        ".     note";
+    align-items: center;
+    gap: var(--space-xs) var(--space-2);
+    padding: 0.75rem var(--space-2);
+    font-weight: 500;
+    background-color: var(--color-surface-raised);
+    border: 1.5px solid transparent;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.option-card input {
+    grid-area: radio;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+}
+
+.option-card__label {
+    grid-area: label;
+}
+
+.option-card__note {
+    grid-area: note;
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+    color: var(--color-text-subtle);
+}
+
+.option-card:hover {
+    border-color: var(--color-border);
+}
+
+/* Rodzic reaguje na zaznaczenie dziecka — znów :has() */
+.option-card:has(input:checked) {
+    background-color: var(--color-brand-soft);
+    border-color: var(--color-brand);
+}
+
+.option-card:has(input:checked) .option-card__label {
+    font-weight: 700;
+    color: var(--color-heading);
+}
+
+/* --- Tablet: od 768 px --- */
+@media (min-width: 48rem) {
+    /* Notka przechodzi na prawą stronę karty */
+    .option-card {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "radio label note";
+    }
+
+    .option-card__note {
+        max-width: 16rem; /* długa notka zawija się, zamiast ściskać etykietę */
+        text-align: right;
+    }
+
+    /* Pracownik i data obok siebie */
+    .modal__row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    .modal__footer > * {
+        flex: 0 1 auto;
+    }
+
+    .modal {
+        max-height: calc(100dvh - 3rem);
+    }
+}
