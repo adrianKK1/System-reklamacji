@@ -19,6 +19,7 @@ $storeLocation = $store['city'] . ' ' . $store['street'] . ' (' . $store['code']
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/theme.js"></script>
 </head>
 <body class="app">
     <a class="skip-link" href="#main">Przejdź do treści</a>
@@ -62,6 +63,7 @@ $storeLocation = $store['city'] . ' ' . $store['street'] . ' (' . $store['code']
             <button class="btn btn--ghost btn--sm" type="submit">Szukaj</button>
         </form>
 
+        <button class="btn btn--ghost btn--sm theme-toggle" type="button" data-theme-toggle hidden>Motyw jasny</button>
         <a class="topbar__link" href="/notifications">Powiadomienia</a>
         <a class="topbar__link topbar__link--account" href="/login">Moje konto</a>
     </header>

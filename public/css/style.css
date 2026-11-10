@@ -70,8 +70,9 @@
     color-scheme: light;
 
     --color-brand-strong: #396a00;
-    --color-on-brand: #ffffff;
+    /* --color-on-brand zostaje ciemny: biały na #70b52c ma za słaby kontrast */
     --color-brand-soft: rgb(112 181 44 / 0.14);
+    --glow-brand: 0 0 12px rgb(112 181 44 / 0.25);
 
     --color-background: #f3f4f1;
     --color-surface-sunken: #ffffff;
@@ -1106,5 +1107,47 @@ legend {
 
     .complaint-form > .form-section--product {
         grid-column: 2;
+    }
+}
+
+/* ==========================================================================
+   8. Przełącznik motywu i przejścia
+   ========================================================================== */
+
+/* .btn ustawia display: inline-flex, co nadpisałoby domyślne [hidden].
+   Wyższa specyficzność (0,2,0) przywraca ukrycie bez !important. */
+.theme-toggle[hidden] {
+    display: none;
+}
+
+/* Animacje tylko dla osób, które nie wyłączyły ruchu w systemie.
+   Animujemy wyłącznie kolory, tło, ramkę i cień — nie wszystko. */
+@media (prefers-reduced-motion: no-preference) {
+    .btn,
+    .chip,
+    .choice-card,
+    .main-nav__link,
+    .topbar__link,
+    .field :is(input, select, textarea),
+    .search__input {
+        transition:
+            color 150ms ease,
+            background-color 150ms ease,
+            border-color 150ms ease,
+            box-shadow 150ms ease,
+            transform 150ms ease;
+    }
+
+    /* Lekkie uniesienie głównego przycisku (DESIGN.md: "slight upward translation") */
+    .btn--primary:hover {
+        transform: translateY(-1px);
+    }
+
+    .btn--primary:active {
+        transform: none;
+    }
+
+    .skip-link {
+        transition: transform 150ms ease;
     }
 }
