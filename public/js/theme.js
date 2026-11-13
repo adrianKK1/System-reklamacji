@@ -1,57 +1,72 @@
 /*
  * Przełącznik motywu jasny / ciemny.
- * Plik ładowany w <head> BEZ defer — dzięki temu data-theme jest ustawione,
- * zanim przeglądarka narysuje stronę (brak mignięcia złego motywu).
+ * Ładowany z defer — DOM jest gotowy. Początkowe data-theme ustawił już
+ * skrypt anty-FOUC w <head> (views/partials/theme-init.html.php).
  *
- * Kolejność wyboru: zapisany wybór → ustawienie systemu → ciemny (prototyp).
+ * Priorytet: zapisany wybór użytkownika → ustawienie systemu.
  */
 (function () {
-    var STORAGE_KEY = 'rgol-theme';
+    var storageKey = 'theme'; // ten sam klucz co w theme-init.html.php
     var root = document.documentElement;
+    var themeToggle = document.querySelector('[data-theme-toggle]');
+    var colorSchemeQuery = window.matchMedia('(prefers-color-scheme: light)');
 
-    function readSaved() {
+    function getCurrentTheme() {
+        return root.dataset.theme === 'light' ? 'light' : 'dark';
+    }
+
+    function getSavedTheme() {
         try {
-            return localStorage.getItem(STORAGE_KEY);
-        } catch (e) {
-            return null; // np. tryb prywatny z zablokowanym storage
+            var theme = localStorage.getItem(storageKey);
+            return theme === 'light' || theme === 'dark' ? theme : null;
+        } catch (error) {
+            return null;
         }
     }
 
-    function save(theme) {
+    function saveTheme(theme) {
         try {
-            localStorage.setItem(STORAGE_KEY, theme);
-        } catch (e) {
-            /* wybór po prostu nie zostanie zapamiętany */
+            localStorage.setItem(storageKey, theme);
+        } catch (error) {
+            // Motyw nadal działa w bieżącym dokumencie, tylko nie zostanie zapamiętany.
         }
     }
 
-    function systemTheme() {
-        return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    }
-
-    var saved = readSaved();
-    root.dataset.theme = saved === 'light' || saved === 'dark' ? saved : systemTheme();
-
-    document.addEventListener('DOMContentLoaded', function () {
-        var button = document.querySelector('[data-theme-toggle]');
-        if (!button) {
+    function syncThemeToggle() {
+        if (!themeToggle) {
             return;
         }
 
-        function updateLabel() {
-            var isDark = root.dataset.theme === 'dark';
-            button.textContent = isDark ? 'Motyw jasny' : 'Motyw ciemny';
-            button.setAttribute('aria-pressed', String(!isDark));
+        var isDark = getCurrentTheme() === 'dark';
+        themeToggle.textContent = isDark ? 'Motyw jasny' : 'Motyw ciemny';
+        themeToggle.setAttribute('aria-pressed', String(isDark));
+    }
+
+    function setTheme(theme, remember) {
+        root.dataset.theme = theme;
+
+        if (remember) {
+            saveTheme(theme);
         }
 
-        button.addEventListener('click', function () {
-            var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-            root.dataset.theme = next;
-            save(next);
-            updateLabel();
-        });
+        syncThemeToggle();
+    }
 
-        updateLabel();
-        button.hidden = false; // przycisk pokazujemy dopiero, gdy JS działa
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function () {
+            setTheme(getCurrentTheme() === 'dark' ? 'light' : 'dark', true);
+        });
+        themeToggle.hidden = false; // przycisk pokazujemy dopiero, gdy JS działa
+    }
+
+    // Zmiana motywu w systemie — tylko gdy użytkownik nie zapisał własnego wyboru.
+    colorSchemeQuery.addEventListener('change', function (event) {
+        if (getSavedTheme() !== null) {
+            return;
+        }
+
+        setTheme(event.matches ? 'light' : 'dark', false);
     });
+
+    syncThemeToggle();
 })();
