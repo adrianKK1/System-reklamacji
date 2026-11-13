@@ -100,14 +100,20 @@
                     <label for="shipment-order">Nr zamówienia internetowego</label>
                     <input class="input--mono" type="text" id="shipment-order" name="order" placeholder="np. WWW/2026/10/8941" required>
                 </p>
-                <p class="field">
+                <div class="field" data-other>
                     <label for="shipment-employee">Przyjął (pracownik ALP)</label>
                     <select id="shipment-employee" name="employee" required>
                         <?php foreach ($employees as $employee): ?>
                             <option><?= $this->e($employee) ?></option>
                         <?php endforeach; ?>
+                        <option value="other">Inna osoba (wpisz ręcznie)…</option>
                     </select>
-                </p>
+                    <p class="field other-entry" data-other-entry hidden>
+                        <label class="visually-hidden" for="shipment-employee-other">Imię i nazwisko pracownika</label>
+                        <input type="text" id="shipment-employee-other" name="employee_other" maxlength="100"
+                            placeholder="Imię i nazwisko pracownika" autocomplete="off" disabled>
+                    </p>
+                </div>
                 <button class="btn btn--primary" type="submit">+ Dodaj paczkę do centrali</button>
             </form>
 

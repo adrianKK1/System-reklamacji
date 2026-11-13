@@ -171,7 +171,7 @@
                         inputmode="numeric" placeholder="PL 88 1050 1445 1000 0090 8123 4567">
                 </p>
 
-                <fieldset class="choice-group field--full">
+                <fieldset class="choice-group field--full" data-other>
                     <legend class="field-label">Przyjął (pracownik salonu) *</legend>
                     <div class="chip-group">
                         <?php foreach ($employees as $employee): ?>
@@ -180,7 +180,15 @@
                                 <?= $this->e($employee) ?>
                             </label>
                         <?php endforeach; ?>
+                        <label class="chip">
+                            <input type="radio" name="employee" value="other" required>
+                            Inna osoba…
+                        </label>
                     </div>
+                    <p class="field other-entry" data-other-entry hidden>
+                        <label for="employee-other">Imię i nazwisko pracownika *</label>
+                        <input type="text" id="employee-other" name="employee_other" maxlength="100" autocomplete="off" disabled>
+                    </p>
                 </fieldset>
             </fieldset>
 
