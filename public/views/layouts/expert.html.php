@@ -66,7 +66,7 @@ $navItems = [
             <button class="btn btn--ghost btn--sm" type="submit">Szukaj</button>
         </form>
 
-        <button class="btn btn--ghost btn--sm theme-toggle" type="button" data-theme-toggle hidden>Motyw jasny</button>
+<?php require __DIR__ . '/../partials/theme-toggle.html.php'; ?>
         <a class="topbar__link" href="/notifications">Powiadomienia</a>
         <a class="topbar__link topbar__link--account" href="/login">Moje konto</a>
     </header>

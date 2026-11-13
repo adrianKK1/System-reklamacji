@@ -1157,11 +1157,54 @@ legend {
    8. Przełącznik motywu i przejścia
    ========================================================================== */
 
-/* .btn ustawia display: inline-flex, co nadpisałoby domyślne [hidden].
-   Wyższa specyficzność (0,2,0) przywraca ukrycie bez !important. */
+/* Okrągły przycisk z ikoną. W topbarze stoi w zwykłym przepływie flex. */
+.theme-toggle {
+    display: inline-flex;
+    flex: none;
+    width: 44px;   /* minimalny cel dotykowy */
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background-color: var(--color-surface-raised);
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.theme-toggle:hover {
+    background-color: var(--color-surface-hover);
+}
+
+.theme-toggle:focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 3px;
+}
+
+/* display: inline-flex nadpisałby domyślne [hidden] — wyższa specyficzność przywraca ukrycie */
 .theme-toggle[hidden] {
     display: none;
 }
+
+/* Ikona opisuje działanie po kliknięciu: w ciemnym motywie słońce, w jasnym księżyc */
+[data-theme="dark"] .theme-toggle__icon--moon,
+[data-theme="light"] .theme-toggle__icon--sun {
+    display: none;
+}
+
+/* Layout bez nawigacji (login, 404, widoki mobilne, wydruk): przycisk przyklejony do rogu.
+   z-index wyżej niż przyklejony nagłówek mobilny (.m-header: 20). */
+.theme-toggle--floating {
+    position: fixed;
+    top: var(--space-1);
+    right: var(--space-2);
+    z-index: 30;
+    box-shadow: var(--shadow-card);
+}
+
+/* Nagłówki .m-header i .print-bar (layout "base") rezerwują po prawej miejsce na ten przycisk */
 
 /* Animacje tylko dla osób, które nie wyłączyły ruchu w systemie.
    Animujemy wyłącznie kolory, tło, ramkę i cień — nie wszystko. */
@@ -2927,6 +2970,7 @@ aside.callout {
     align-items: center;
     gap: var(--space-1) var(--space-3);
     padding: var(--space-1) var(--space-2);
+    padding-right: calc(44px + 2 * var(--space-2)); /* miejsce na .theme-toggle--floating */
     background-color: var(--color-surface-sunken);
     border-bottom: 1px solid var(--color-border-subtle);
 }
@@ -3357,6 +3401,7 @@ aside.callout {
 @media print {
     .print-bar,
     .print-toolbar,
+    .theme-toggle,
     .site-footer {
         display: none;
     }
@@ -3455,6 +3500,7 @@ aside.callout {
     align-items: center;
     gap: var(--space-1);
     padding: var(--space-1) var(--space-2);
+    padding-right: calc(44px + 2 * var(--space-2)); /* miejsce na .theme-toggle--floating */
     background-color: color-mix(in srgb, var(--color-surface-sunken) 92%, transparent);
     border-bottom: 1px solid var(--color-border-subtle);
     backdrop-filter: blur(12px);

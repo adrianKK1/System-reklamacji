@@ -37,9 +37,13 @@
             return;
         }
 
+        // Ikonę przełącza CSS (html[data-theme]); tu tylko opis dla czytnika ekranu.
         var isDark = getCurrentTheme() === 'dark';
-        themeToggle.textContent = isDark ? 'Motyw jasny' : 'Motyw ciemny';
         themeToggle.setAttribute('aria-pressed', String(isDark));
+        themeToggle.setAttribute(
+            'aria-label',
+            isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'
+        );
     }
 
     function setTheme(theme, remember) {

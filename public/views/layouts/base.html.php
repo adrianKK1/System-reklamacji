@@ -12,6 +12,7 @@
     <script src="/js/theme.js" defer></script>
 </head>
 <body>
+<?php $themeToggleFloating = true; require __DIR__ . '/../partials/theme-toggle.html.php'; ?>
 <?= $content ?>
 </body>
 </html>
