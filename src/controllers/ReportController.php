@@ -14,8 +14,6 @@ final class ReportController extends StorePanelController
             'kpis' => $this->repository->reportKpis(),
             'topModels' => $this->repository->topModels(),
             'byEmployee' => $this->repository->complaintsByEmployee(),
-            'shipments' => $this->repository->shipments(),
-            'employees' => $this->repository->employees(),
         ], 'reports');
     }
 }

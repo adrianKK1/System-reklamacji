@@ -4,7 +4,7 @@ $navItems = [
     'today' => ['href' => '/', 'label' => 'Co dziś do zrobienia'],
     'alp' => ['href' => '/complaints?source=alp', 'label' => 'Reklamacje ALP'],
     'grom' => ['href' => '/complaints?source=grom', 'label' => 'Reklamacje GROM'],
-    'shipments' => ['href' => '/reports#shipments', 'label' => 'Paczki do centrali'],
+    'shipments' => ['href' => '/shipments', 'label' => 'Paczki do centrali'],
     'reports' => ['href' => '/reports', 'label' => 'Statystyki i raporty'],
 ];
 $storeLocation = $store['city'] . ' ' . $store['street'] . ' (' . $store['code'] . ')';
