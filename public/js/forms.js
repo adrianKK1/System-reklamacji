@@ -39,4 +39,32 @@
 
         update(false); // stan po odświeżeniu strony (przeglądarka pamięta wybór)
     });
+
+    /*
+     * Opis usterki: obowiązkowy tylko wtedy, gdy nie zaznaczono żadnej
+     * usterki z szybkiego wyboru [data-quick-damages].
+     * Bez JS zostaje atrybut required z HTML (bezpieczny domyślny stan).
+     */
+    var damages = document.querySelector('[data-quick-damages]');
+    var description = document.querySelector('[data-damage-description]');
+
+    if (damages && description) {
+        var field = description.closest('.field');
+        var requiredMark = field.querySelector('[data-required-mark]');
+        var optionalHint = field.querySelector('[data-optional-hint]');
+
+        var updateDescription = function () {
+            var hasQuickChoice = damages.querySelector('input:checked') !== null;
+            description.required = !hasQuickChoice;
+            if (requiredMark) {
+                requiredMark.hidden = hasQuickChoice;
+            }
+            if (optionalHint) {
+                optionalHint.hidden = !hasQuickChoice;
+            }
+        };
+
+        damages.addEventListener('change', updateDescription);
+        updateDescription();
+    }
 })();
