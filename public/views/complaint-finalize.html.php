@@ -54,7 +54,7 @@ $verdictTone = $verdictTones[$complaint['verdict'] ?? ''] ?? null;
                     </fieldset>
 
                     <div class="modal__row">
-                        <fieldset class="choice-group">
+                        <fieldset class="choice-group" data-other>
                             <legend class="field-label">Odebrał / rozliczył (pracownik ALP)</legend>
                             <div class="chip-group">
                                 <?php foreach ($employees as $employee): ?>
@@ -63,7 +63,15 @@ $verdictTone = $verdictTones[$complaint['verdict'] ?? ''] ?? null;
                                         <?= $this->e($employee) ?>
                                     </label>
                                 <?php endforeach; ?>
+                                <label class="chip">
+                                    <input type="radio" name="employee" value="other" required>
+                                    Inna osoba…
+                                </label>
                             </div>
+                            <p class="field other-entry" data-other-entry hidden>
+                                <label for="employee-other">Imię i nazwisko pracownika *</label>
+                                <input type="text" id="employee-other" name="employee_other" maxlength="100" autocomplete="off" disabled>
+                            </p>
                         </fieldset>
 
                         <p class="field">

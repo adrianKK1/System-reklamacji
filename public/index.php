@@ -9,6 +9,7 @@ use App\Controller\ExpertController;
 use App\Controller\NotificationController;
 use App\Controller\ReportController;
 use App\Controller\SecurityController;
+use App\Controller\ShipmentController;
 use App\Routing;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -23,6 +24,7 @@ $routing->get('/complaints/new', ComplaintController::class, 'create');
 $routing->get('/complaints/{id}/finalize', ComplaintController::class, 'finalize');
 $routing->get('/complaints/{id}/print', ComplaintController::class, 'print');
 $routing->get('/reports', ReportController::class, 'index');
+$routing->get('/shipments', ShipmentController::class, 'index');
 
 // Panel rzeczoznawcy GROM (widok webowy)
 $routing->get('/expert', ExpertController::class, 'index');

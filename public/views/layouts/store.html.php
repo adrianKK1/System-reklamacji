@@ -4,7 +4,7 @@ $navItems = [
     'today' => ['href' => '/', 'label' => 'Co dziś do zrobienia'],
     'alp' => ['href' => '/complaints?source=alp', 'label' => 'Reklamacje ALP'],
     'grom' => ['href' => '/complaints?source=grom', 'label' => 'Reklamacje GROM'],
-    'shipments' => ['href' => '/reports#shipments', 'label' => 'Paczki do centrali'],
+    'shipments' => ['href' => '/shipments', 'label' => 'Paczki do centrali'],
     'reports' => ['href' => '/reports', 'label' => 'Statystyki i raporty'],
 ];
 $storeLocation = $store['city'] . ' ' . $store['street'] . ' (' . $store['code'] . ')';
@@ -20,6 +20,7 @@ $storeLocation = $store['city'] . ' ' . $store['street'] . ' (' . $store['code']
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/theme.js"></script>
+    <script src="/js/forms.js" defer></script>
 </head>
 <body class="app">
     <a class="skip-link" href="#main">Przejdź do treści</a>

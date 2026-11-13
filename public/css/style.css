@@ -924,6 +924,16 @@ legend {
     gap: var(--space-1);
 }
 
+/* Ręczny wpis pracownika ("Inna osoba…") — pokazywany przez forms.js.
+   .field ustawia display: flex, więc [hidden] trzeba przywrócić (0,2,0). */
+.other-entry {
+    margin-top: var(--space-1);
+}
+
+.other-entry[hidden] {
+    display: none;
+}
+
 .chip {
     display: inline-flex;
     align-items: center;

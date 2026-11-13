@@ -136,7 +136,7 @@
             <fieldset class="card form-section form-section--details">
                 <legend class="form-section__legend"><h2 class="section-title">3. Opis usterki, oczekiwania i przyjmujący pracownik</h2></legend>
 
-                <fieldset class="choice-group field--full">
+                <fieldset class="choice-group field--full" data-quick-damages>
                     <legend class="field-label">Szybki wybór typowych uszkodzeń</legend>
                     <div class="chip-group">
                         <?php foreach ($commonDamages as $value => $label): ?>
@@ -149,8 +149,11 @@
                 </fieldset>
 
                 <p class="field field--full">
-                    <label for="description">Szczegółowy opis uszkodzenia / zgłoszenia reklamacyjnego *</label>
-                    <textarea id="description" name="description" rows="4" maxlength="1000" required></textarea>
+                    <label for="description">
+                        Szczegółowy opis uszkodzenia / zgłoszenia reklamacyjnego<span data-required-mark> *</span>
+                        <small class="hint" data-optional-hint hidden>(opcjonalny — wybrano usterkę z szybkiego wyboru)</small>
+                    </label>
+                    <textarea id="description" name="description" rows="4" maxlength="1000" required data-damage-description></textarea>
                 </p>
 
                 <fieldset class="choice-group field--full">
@@ -171,7 +174,7 @@
                         inputmode="numeric" placeholder="PL 88 1050 1445 1000 0090 8123 4567">
                 </p>
 
-                <fieldset class="choice-group field--full">
+                <fieldset class="choice-group field--full" data-other>
                     <legend class="field-label">Przyjął (pracownik salonu) *</legend>
                     <div class="chip-group">
                         <?php foreach ($employees as $employee): ?>
@@ -180,7 +183,15 @@
                                 <?= $this->e($employee) ?>
                             </label>
                         <?php endforeach; ?>
+                        <label class="chip">
+                            <input type="radio" name="employee" value="other" required>
+                            Inna osoba…
+                        </label>
                     </div>
+                    <p class="field other-entry" data-other-entry hidden>
+                        <label for="employee-other">Imię i nazwisko pracownika *</label>
+                        <input type="text" id="employee-other" name="employee_other" maxlength="100" autocomplete="off" disabled>
+                    </p>
                 </fieldset>
             </fieldset>
 
