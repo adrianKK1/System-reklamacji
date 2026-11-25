@@ -1,0 +1,156 @@
+{
+  "info": {
+    "name": "R-GOL – logowanie (POST /login)",
+    "description": "Testy obsługi formularza logowania: odbiór danych z $_POST, walidacja (400), błędne hasło (401) i przekierowanie wg roli (302). Wymaga uruchomionej aplikacji (docker compose up -d). Hasła demo: store/sklep123, expert/grom123, admin/admin123.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" }
+  ],
+  "item": [
+    {
+      "name": "01 GET /login – formularz",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Formularz wysyła POST na /login', () => pm.expect(pm.response.text()).to.include('action=\"/login\" method=\"post\"'));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/login" }
+    },
+    {
+      "name": "02 POST sklep – poprawne dane → /complaints",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('302 Found', () => pm.response.to.have.status(302));",
+        "pm.test('Przekierowanie do /complaints', () => pm.response.to.have.header('Location', '/complaints'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "profile", "value": "store" },
+          { "key": "password", "value": "sklep123" }
+        ] }
+      }
+    },
+    {
+      "name": "03 POST rzeczoznawca – poprawne dane → /expert",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('302 Found', () => pm.response.to.have.status(302));",
+        "pm.test('Przekierowanie do /expert', () => pm.response.to.have.header('Location', '/expert'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "profile", "value": "expert" },
+          { "key": "password", "value": "grom123" }
+        ] }
+      }
+    },
+    {
+      "name": "04 POST admin – poprawne dane → /reports",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('302 Found', () => pm.response.to.have.status(302));",
+        "pm.test('Przekierowanie do /reports', () => pm.response.to.have.header('Location', '/reports'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "profile", "value": "admin" },
+          { "key": "password", "value": "admin123" }
+        ] }
+      }
+    },
+    {
+      "name": "05 POST błędne hasło → 401",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+        "pm.test('Komunikat o błędnym haśle', () => pm.expect(pm.response.text()).to.include('Nieprawidłowe hasło dla wybranego profilu.'));",
+        "pm.test('Wybrany profil (expert) pozostaje zaznaczony', () => pm.expect(pm.response.text()).to.match(/value=\"expert\"\\s+checked/));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "profile", "value": "expert" },
+          { "key": "password", "value": "zle-haslo" }
+        ] }
+      }
+    },
+    {
+      "name": "06 POST brak hasła → 400",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+        "pm.test('Komunikat o brakujących danych', () => pm.expect(pm.response.text()).to.include('Wybierz profil stanowiska i wpisz hasło.'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "profile", "value": "store" }
+        ] }
+      }
+    },
+    {
+      "name": "07 POST puste body → 400",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": { "method": "POST", "url": "{{baseUrl}}/login" }
+    },
+    {
+      "name": "08 POST nieznany profil → 400",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+        "pm.test('Komunikat o nieznanym profilu', () => pm.expect(pm.response.text()).to.include('Wybrano nieznany profil stanowiska.'));",
+        "pm.test('Wartość z żądania nie trafia do HTML (brak XSS)', () => pm.expect(pm.response.text()).to.not.include('<script>alert(1)</script>'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "profile", "value": "<script>alert(1)</script>" },
+          { "key": "password", "value": "cokolwiek" }
+        ] }
+      }
+    },
+    {
+      "name": "09 POST form-data – też trafia do $_POST → 302",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('302 Found', () => pm.response.to.have.status(302));",
+        "pm.test('Przekierowanie do /complaints', () => pm.response.to.have.header('Location', '/complaints'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "body": { "mode": "formdata", "formdata": [
+          { "key": "profile", "value": "store", "type": "text" },
+          { "key": "password", "value": "sklep123", "type": "text" }
+        ] }
+      }
+    },
+    {
+      "name": "10 POST raw JSON – $_POST jest puste → 400",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "// PHP wypełnia $_POST tylko dla x-www-form-urlencoded i multipart/form-data.",
+        "// JSON trzeba by czytać przez file_get_contents('php://input') + json_decode().",
+        "pm.test('400 Bad Request (dane JSON nie trafiają do $_POST)', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"profile\": \"store\", \"password\": \"sklep123\"}" }
+      }
+    }
+  ]
+}

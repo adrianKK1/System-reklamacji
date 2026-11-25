@@ -46,6 +46,20 @@ docker compose exec php composer install
 
 Aplikacja: http://localhost:8080
 
+## Testy logowania (Postman)
+
+Kolekcja: [`docs/postman/logowanie.postman_collection.json`](docs/postman/logowanie.postman_collection.json)
+(Postman → **Import** → wskaż plik → **Run collection**).
+
+Formularz `POST /login` przyjmuje pola `profile` i `password` (Body: `x-www-form-urlencoded` lub `form-data`).
+Konta demo: `store` / `sklep123`, `expert` / `grom123`, `admin` / `admin123`.
+
+| Przypadek | Odpowiedź |
+|---|---|
+| Poprawne dane | `302` → `/complaints`, `/expert` lub `/reports` (wg roli) |
+| Błędne hasło | `401` + komunikat w formularzu |
+| Brak pól / nieznany profil | `400` + komunikat w formularzu |
+
 ## Struktura projektu
 
 | Katalog | Zawartość |
@@ -56,7 +70,9 @@ Aplikacja: http://localhost:8080
 | `public/views/mobile/` | Szablony widoków mobilnych |
 | `src/Routing.php` | Router (`App\Routing`) |
 | `src/controllers/` | Kontrolery (`App\Controller`) |
+| `src/Entity/` | Encje (`App\Entity`), np. `User` |
 | `src/Repository/` | Dostęp do danych (`App\Repository`) – na razie dane przykładowe |
+| `docs/postman/` | Kolekcja Postmana do testów endpointów |
 | `docker/` | Pliki Dockerfile i konfiguracja Nginx / PostgreSQL |
 
 ## Zasady developmentu
