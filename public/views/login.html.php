@@ -24,12 +24,16 @@
             <p class="lead">Wybierz profil uprawnień i wprowadź kod autoryzacji personelu.</p>
 
             <form class="login-form" action="/login" method="post">
+                <?php if ($error !== null): ?>
+                    <p class="alert alert--danger" role="alert"><?= $this->e($error) ?></p>
+                <?php endif; ?>
+
                 <fieldset class="option-group">
                     <legend class="field-label">Wybierz profil stanowiska</legend>
                     <?php foreach ($profiles as $value => $profile): ?>
                         <label class="option-card option-card--stacked">
                             <input type="radio" name="profile" value="<?= $this->e($value) ?>"
-                                <?= $value === 'store' ? 'checked' : '' ?> required>
+                                <?= $value === $selectedProfile ? 'checked' : '' ?> required>
                             <span class="option-card__label">
                                 <strong class="option-card__title"><?= $this->e($profile['name']) ?></strong>
                                 <span class="label"><?= $this->e($profile['badge']) ?></span>
