@@ -19,6 +19,7 @@ $routing = new Routing();
 // Panel sklepu ALP (widoki webowe)
 $routing->get('/', DefaultController::class, 'index');
 $routing->get('/login', SecurityController::class, 'login');
+$routing->post('/login', SecurityController::class, 'authenticate');
 $routing->get('/complaints', ComplaintController::class, 'index');
 $routing->get('/complaints/new', ComplaintController::class, 'create');
 $routing->get('/complaints/{id}/finalize', ComplaintController::class, 'finalize');

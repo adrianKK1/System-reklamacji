@@ -28,6 +28,14 @@ abstract class AppController
     }
 
     /**
+     * Przekierowanie HTTP (domyślnie 302 Found) pod wskazany adres w aplikacji.
+     */
+    protected function redirect(string $path, int $statusCode = 302): void
+    {
+        header('Location: ' . $path, true, $statusCode);
+    }
+
+    /**
      * Skrót do bezpiecznego wypisywania danych w widokach: <?= $this->e($value) ?>
      */
     protected function e(mixed $value): string
