@@ -31,11 +31,13 @@ $routing->get('/shipments', ShipmentController::class, 'index');
 
 // Panel rzeczoznawcy GROM (widok webowy)
 $routing->get('/expert', ExpertController::class, 'index');
+$routing->post('/expert/{id}/verdict', ExpertController::class, 'storeVerdict');
 
 // Widoki mobilne
 $routing->get('/m/complaints', ComplaintController::class, 'mobileIndex');
 $routing->get('/m/sms', NotificationController::class, 'sms');
 $routing->get('/m/expert/{id}', ExpertController::class, 'mobileVerdict');
+$routing->post('/m/expert/{id}', ExpertController::class, 'storeMobileVerdict');
 $routing->get('/status/{id}', CustomerController::class, 'status');
 $routing->get('/status/{id}/decision', CustomerController::class, 'decision');
 
