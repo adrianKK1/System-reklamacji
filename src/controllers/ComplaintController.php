@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Validator\ComplaintValidator;
+use App\Validator\SettlementValidator;
 use App\Validator\Validator;
 
 final class ComplaintController extends StorePanelController
@@ -26,6 +27,7 @@ final class ComplaintController extends StorePanelController
             'complaints' => $this->repository->complaints(),
             'totalCount' => 18,
             'createdNumber' => $this->createdNumber(),
+            'finalizedNumber' => $this->finalizedNumber(),
         ], $source);
     }
 
@@ -102,13 +104,41 @@ final class ComplaintController extends StorePanelController
             return;
         }
 
-        $this->renderStore('complaint-finalize', [
-            'pageTitle' => 'Finalizacja reklamacji ' . $complaint['number'],
-            'complaint' => $complaint,
-            'settlementOptions' => $this->repository->settlementOptions(),
-            'employees' => $this->repository->employees(),
-            'now' => new \DateTimeImmutable('now', Validator::timezone()),
-        ], 'alp');
+        $this->renderFinalizeForm($complaint);
+    }
+
+    /** POST /complaints/{id}/finalize — zapis rozliczenia (PRG). */
+    public function settle(int $id): void
+    {
+        $complaint = $this->repository->find($id);
+
+        if ($complaint === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $old = [
+            'settlement' => $this->postString('settlement'),
+            'employee' => $this->postString('employee'),
+            'employee_other' => $this->postString('employee_other'),
+            'settled_at' => $this->postString('settled_at'),
+        ];
+
+        $validator = new SettlementValidator(
+            array_keys($this->repository->settlementOptions()),
+            $this->repository->employees(),
+            $complaint['receivedAt'],
+        );
+        $errors = $validator->validate($old);
+
+        if ($errors !== []) {
+            http_response_code(422);
+            $this->renderFinalizeForm($complaint, $old, $errors);
+            return;
+        }
+
+        // TODO lab 7: zapis rozliczenia i zmiana statusu reklamacji w bazie.
+        $this->redirect('/complaints?finalized=' . $id, 303);
     }
 
     /** Podgląd formularza A4 do wydruku. */
@@ -165,11 +195,36 @@ final class ComplaintController extends StorePanelController
         ], 'new');
     }
 
+    private function renderFinalizeForm(array $complaint, array $old = [], array $errors = []): void
+    {
+        $this->renderStore('complaint-finalize', [
+            'pageTitle' => ($errors !== [] ? 'Popraw błędy: ' : '') . 'Finalizacja reklamacji ' . $complaint['number'],
+            'complaint' => $complaint,
+            'settlementOptions' => $this->repository->settlementOptions(),
+            'employees' => $this->repository->employees(),
+            'now' => new \DateTimeImmutable('now', Validator::timezone()),
+            'old' => $old,
+            'errors' => $errors,
+        ], 'alp');
+    }
+
     /** Numer protokołu z ?created=… (po udanym POST /complaints); zły format → null. */
     private function createdNumber(): ?string
     {
         $number = $this->queryString('created');
 
         return ComplaintValidator::isProtocolNumber($number) ? $number : null;
+    }
+
+    /** Numer reklamacji z ?finalized={id} (po udanym POST /complaints/{id}/finalize). */
+    private function finalizedNumber(): ?string
+    {
+        $id = $this->queryString('finalized');
+
+        if (!ctype_digit($id)) {
+            return null;
+        }
+
+        return $this->repository->find((int) $id)['number'] ?? null;
     }
 }

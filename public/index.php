@@ -24,6 +24,7 @@ $routing->get('/complaints', ComplaintController::class, 'index');
 $routing->post('/complaints', ComplaintController::class, 'store');
 $routing->get('/complaints/new', ComplaintController::class, 'create');
 $routing->get('/complaints/{id}/finalize', ComplaintController::class, 'finalize');
+$routing->post('/complaints/{id}/finalize', ComplaintController::class, 'settle');
 $routing->get('/complaints/{id}/print', ComplaintController::class, 'print');
 $routing->get('/reports', ReportController::class, 'index');
 $routing->get('/shipments', ShipmentController::class, 'index');
