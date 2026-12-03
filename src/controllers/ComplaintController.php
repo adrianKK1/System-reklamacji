@@ -11,24 +11,32 @@ use App\Validator\Validator;
 final class ComplaintController extends StorePanelController
 {
     private const CONSIDERATION_DAYS = 14;
+    private const DEFAULT_PER_PAGE = 25;
+    private const MAX_QUERY_LENGTH = 100;
 
     /** Rejestr reklamacji z filtrami (ALP / GROM). */
     public function index(): void
     {
-        $source = $this->queryString('source', 'alp') === 'grom' ? 'grom' : 'alp';
-        $filter = $this->queryString('filter', 'all');
+        $filters = $this->readListFilters();
+        $allComplaints = $this->repository->complaints();
+        $complaints = $this->applyListFilters($allComplaints, $filters);
 
         $this->renderStore('complaints', [
             'pageTitle' => 'Rejestr reklamacji',
-            'source' => $source,
-            'activeFilter' => $filter,
+            'source' => $filters['source'],
+            'activeFilter' => $filters['filter'],
+            'query' => $filters,
+            'filterNotice' => $filters['notice'],
+            'isFiltered' => count($complaints) !== count($allComplaints),
+            'perPageOptions' => $this->repository->perPageOptions(),
             'summary' => $this->repository->listSummary(),
             'filters' => $this->repository->listFilters(),
-            'complaints' => $this->repository->complaints(),
+            'complaints' => array_slice($complaints, 0, $filters['per_page'], true),
+            'matchedCount' => count($complaints),
             'totalCount' => 18,
             'createdNumber' => $this->createdNumber(),
             'finalizedNumber' => $this->finalizedNumber(),
-        ], $source);
+        ], $filters['source']);
     }
 
     /** GET /complaints/new — formularz przyjęcia nowej reklamacji. */
@@ -206,6 +214,90 @@ final class ComplaintController extends StorePanelController
             'old' => $old,
             'errors' => $errors,
         ], 'alp');
+    }
+
+    /**
+     * Parametry GET rejestru. Niepoprawne wartości są ignorowane (zastępowane domyślnymi),
+     * żeby zły adres nigdy nie kończył się błędem 500.
+     *
+     * @return array{source: string, filter: string, q: string, from: string, to: string, per_page: int, notice: ?string}
+     */
+    private function readListFilters(): array
+    {
+        $notice = null;
+
+        $filter = $this->queryString('filter', 'all');
+        if (!array_key_exists($filter, $this->repository->listFilters())) {
+            $filter = 'all';
+        }
+
+        $q = $this->queryString('q');
+        if (mb_strlen($q, 'UTF-8') > self::MAX_QUERY_LENGTH) {
+            $q = mb_substr($q, 0, self::MAX_QUERY_LENGTH, 'UTF-8');
+            $notice = 'Wyszukiwana fraza została skrócona do ' . self::MAX_QUERY_LENGTH . ' znaków.';
+        }
+
+        $from = $this->queryString('from');
+        $to = $this->queryString('to');
+        $fromDate = Validator::parseDate($from);
+        $toDate = Validator::parseDate($to);
+
+        if (($from !== '' && $fromDate === null) || ($to !== '' && $toDate === null)) {
+            $notice = 'Pominięto niepoprawną datę w filtrze.';
+        }
+
+        if ($fromDate !== null && $toDate !== null && $fromDate > $toDate) {
+            $notice = 'Data „od” jest późniejsza niż data „do” — pominięto zakres dat.';
+            $fromDate = $toDate = null;
+        }
+
+        $perPage = $this->queryString('per_page', (string) self::DEFAULT_PER_PAGE);
+        $perPage = ctype_digit($perPage) && in_array((int) $perPage, $this->repository->perPageOptions(), true)
+            ? (int) $perPage
+            : self::DEFAULT_PER_PAGE;
+
+        return [
+            'source' => $this->queryString('source', 'alp') === 'grom' ? 'grom' : 'alp',
+            'filter' => $filter,
+            'q' => $q,
+            'from' => $fromDate?->format(Validator::DATE_FORMAT) ?? '',
+            'to' => $toDate?->format(Validator::DATE_FORMAT) ?? '',
+            'per_page' => $perPage,
+            'notice' => $notice,
+        ];
+    }
+
+    /**
+     * Proste filtrowanie danych przykładowych (w labie 7–8 zastąpi je zapytanie SQL z WHERE).
+     */
+    private function applyListFilters(array $complaints, array $filters): array
+    {
+        $q = mb_strtolower($filters['q'], 'UTF-8');
+        // Fraza z samych cyfr (np. "501 234") szuka też w telefonie, niezależnie od spacji i +48
+        $isPhoneQuery = preg_match('~^[\d\s+\-]{3,}$~', $q) === 1;
+        $qDigits = preg_replace('~\D~', '', $q) ?? '';
+
+        return array_filter($complaints, static function (array $complaint) use ($filters, $q, $isPhoneQuery, $qDigits): bool {
+            $receivedDate = $complaint['receivedAt']->format(Validator::DATE_FORMAT);
+
+            if ($filters['from'] !== '' && $receivedDate < $filters['from']) {
+                return false;
+            }
+
+            if ($filters['to'] !== '' && $receivedDate > $filters['to']) {
+                return false;
+            }
+
+            if ($q === '') {
+                return true;
+            }
+
+            $phoneDigits = preg_replace('~\D~', '', $complaint['customer']['phone']) ?? '';
+
+            return str_contains(mb_strtolower($complaint['number'], 'UTF-8'), $q)
+                || str_contains(mb_strtolower($complaint['customer']['name'], 'UTF-8'), $q)
+                || ($isPhoneQuery && $qDigits !== '' && str_contains($phoneDigits, $qDigits));
+        });
     }
 
     /** Numer protokołu z ?created=… (po udanym POST /complaints); zły format → null. */

@@ -102,6 +102,23 @@ final class FakeComplaintRepository
         ];
     }
 
+    /** Okresy raportu (pole "period" w /reports). Pierwszy klucz = domyślny. */
+    public function reportPeriods(): array
+    {
+        return [
+            '2026-10' => 'Październik 2026',
+            '2026-09' => 'Wrzesień 2026',
+            'last-quarter' => 'Ostatni kwartał',
+            'year' => 'Cały rok',
+        ];
+    }
+
+    /** Dozwolone liczby wyników na stronę w rejestrze (pole "per_page"). */
+    public function perPageOptions(): array
+    {
+        return [10, 25, 50];
+    }
+
     /** Profile logowania do stanowiska. */
     public function loginProfiles(): array
     {
