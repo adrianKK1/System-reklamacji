@@ -44,11 +44,36 @@ $routing->post('/m/expert/{id}', ExpertController::class, 'storeMobileVerdict');
 $routing->get('/status/{id}', CustomerController::class, 'status');
 $routing->get('/status/{id}/decision', CustomerController::class, 'decision');
 
-$routeFound = $routing->dispatch(
-    $_SERVER['REQUEST_METHOD'],
-    $_SERVER['REQUEST_URI'],
-);
+try {
+    $routeFound = $routing->dispatch(
+        $_SERVER['REQUEST_METHOD'] ?? 'GET',
+        $_SERVER['REQUEST_URI'] ?? '/',
+    );
 
-if (!$routeFound) {
-    (new DefaultController())->notFound();
+    if (!$routeFound) {
+        (new DefaultController())->notFound();
+    }
+} catch (\Throwable $exception) {
+    // Szczegóły tylko do logu serwera (docker compose logs php) — użytkownik widzi przyjazny komunikat
+    error_log((string) $exception);
+
+    // Usuwamy ewentualny częściowo wyrenderowany HTML
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+
+    if (!headers_sent()) {
+        header_remove('Location');
+    }
+
+    try {
+        (new DefaultController())->serverError();
+    } catch (\Throwable $renderException) {
+        error_log((string) $renderException);
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: text/plain; charset=UTF-8');
+        }
+        echo 'Wystąpił błąd serwera. Spróbuj ponownie później.';
+    }
 }

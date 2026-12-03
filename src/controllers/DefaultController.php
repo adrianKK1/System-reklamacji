@@ -38,6 +38,12 @@ final class DefaultController extends StorePanelController
         $this->renderNotFound();
     }
 
+    /** Strona błędu 500 — wywoływana z public/index.php po nieobsłużonym wyjątku. */
+    public function serverError(): void
+    {
+        $this->renderServerError();
+    }
+
     private function renderToday(?string $error = null): void
     {
         $today = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Warsaw'));

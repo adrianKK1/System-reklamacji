@@ -28,6 +28,15 @@ abstract class AppController
     }
 
     /**
+     * Strona błędu 500 — bez szczegółów wyjątku (te trafiają tylko do logów).
+     */
+    protected function renderServerError(): void
+    {
+        http_response_code(500);
+        $this->render('error', ['pageTitle' => 'Błąd serwera'], 'base');
+    }
+
+    /**
      * Przekierowanie HTTP (domyślnie 302 Found) pod wskazany adres w aplikacji.
      * Po udanym POST używamy 303 See Other (wzorzec Post/Redirect/Get).
      */
