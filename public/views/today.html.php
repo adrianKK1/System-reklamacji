@@ -13,6 +13,14 @@
             </p>
         </header>
 
+        <?php if (($error ?? null) !== null): ?>
+            <p class="alert alert--danger" role="alert"><?= $this->e($error) ?></p>
+        <?php endif; ?>
+
+        <?php if (($notifiedNumber ?? null) !== null): ?>
+            <p class="alert alert--success" role="status">Oznaczono zadanie dla reklamacji <?= $this->e($notifiedNumber) ?> jako wykonane.</p>
+        <?php endif; ?>
+
         <nav class="filter-bar" aria-label="Filtr zadań">
             <ul class="pills__list">
                 <li><a class="pill" href="/" aria-current="page">Wszystkie (<?= (int) $todoCount ?>)</a></li>

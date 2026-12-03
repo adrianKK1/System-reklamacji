@@ -22,12 +22,14 @@ $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'authenticate');
 $routing->get('/complaints', ComplaintController::class, 'index');
 $routing->post('/complaints', ComplaintController::class, 'store');
+$routing->post('/complaints/notify', DefaultController::class, 'markNotified');
 $routing->get('/complaints/new', ComplaintController::class, 'create');
 $routing->get('/complaints/{id}/finalize', ComplaintController::class, 'finalize');
 $routing->post('/complaints/{id}/finalize', ComplaintController::class, 'settle');
 $routing->get('/complaints/{id}/print', ComplaintController::class, 'print');
 $routing->get('/reports', ReportController::class, 'index');
 $routing->get('/shipments', ShipmentController::class, 'index');
+$routing->post('/shipments', ShipmentController::class, 'store');
 
 // Panel rzeczoznawcy GROM (widok webowy)
 $routing->get('/expert', ExpertController::class, 'index');
@@ -36,6 +38,7 @@ $routing->post('/expert/{id}/verdict', ExpertController::class, 'storeVerdict');
 // Widoki mobilne
 $routing->get('/m/complaints', ComplaintController::class, 'mobileIndex');
 $routing->get('/m/sms', NotificationController::class, 'sms');
+$routing->post('/m/sms', NotificationController::class, 'markSent');
 $routing->get('/m/expert/{id}', ExpertController::class, 'mobileVerdict');
 $routing->post('/m/expert/{id}', ExpertController::class, 'storeMobileVerdict');
 $routing->get('/status/{id}', CustomerController::class, 'status');
