@@ -67,16 +67,6 @@ final class SecurityController extends AppController
         $this->redirect(self::HOME_BY_ROLE[$user->getRole()]);
     }
 
-    /**
-     * Odczytuje pole tekstowe z $_POST. Brak pola lub inny typ (np. tablica) → pusty string.
-     */
-    private function postString(string $key): string
-    {
-        $value = $_POST[$key] ?? '';
-
-        return is_string($value) ? $value : '';
-    }
-
     private function renderLogin(?string $error = null, string $selectedProfile = User::ROLE_STORE): void
     {
         $repository = new FakeComplaintRepository();

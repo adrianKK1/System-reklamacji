@@ -29,10 +29,61 @@ abstract class AppController
 
     /**
      * Przekierowanie HTTP (domyślnie 302 Found) pod wskazany adres w aplikacji.
+     * Po udanym POST używamy 303 See Other (wzorzec Post/Redirect/Get).
      */
     protected function redirect(string $path, int $statusCode = 302): void
     {
         header('Location: ' . $path, true, $statusCode);
+    }
+
+    /**
+     * Pole tekstowe z $_POST. Brak pola lub inny typ (np. tablica) → pusty string.
+     */
+    protected function postString(string $key): string
+    {
+        $value = $_POST[$key] ?? '';
+
+        return is_string($value) ? trim($value) : '';
+    }
+
+    /**
+     * Pole wielokrotnego wyboru z $_POST (np. damages[]).
+     * Zwraca tylko elementy typu string; brak pola lub zły typ → pusta tablica.
+     *
+     * @return string[]
+     */
+    protected function postArray(string $key): array
+    {
+        $value = $_POST[$key] ?? [];
+
+        if (!is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_map(
+            'trim',
+            array_filter($value, static fn (mixed $item): bool => is_string($item)),
+        ));
+    }
+
+    /**
+     * Parametr tekstowy z $_GET (filtry, komunikaty po przekierowaniu).
+     */
+    protected function queryString(string $key, string $default = ''): string
+    {
+        $value = $_GET[$key] ?? $default;
+
+        return is_string($value) ? trim($value) : $default;
+    }
+
+    protected function isPost(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+    }
+
+    protected function isGet(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET';
     }
 
     /**
