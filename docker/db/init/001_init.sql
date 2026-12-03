@@ -1,0 +1,2 @@
+-- Schemat bazy zostanie dodany w labie 7.
+-- Skrypty z tego katalogu PostgreSQL wykonuje tylko przy pierwszym starcie (pusty wolumen pg-data).
