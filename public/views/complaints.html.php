@@ -13,6 +13,14 @@ $verdictTones = ['accepted' => 'success', 'rejected' => 'danger'];
             <p class="live-badge">Synchronizacja Optima: <strong class="status-dot">live</strong></p>
         </header>
 
+        <?php if ($createdNumber !== null): ?>
+            <p class="alert alert--success" role="status">Przyjęto reklamację <?= $this->e($createdNumber) ?>.</p>
+        <?php endif; ?>
+
+        <?php if ($finalizedNumber !== null): ?>
+            <p class="alert alert--success" role="status">Sfinalizowano reklamację <?= $this->e($finalizedNumber) ?> — towar wydany, rozliczenie zapisane.</p>
+        <?php endif; ?>
+
         <nav class="segmented" aria-label="Punkt">
             <ul class="segmented__list">
                 <li><a class="segmented__link" href="/complaints?source=alp"<?= $source === 'alp' ? ' aria-current="page"' : '' ?>>Reklamacje ALP (Aleja Pokoju) <span class="badge">18</span></a></li>
@@ -38,17 +46,20 @@ $verdictTones = ['accepted' => 'success', 'rejected' => 'danger'];
             <div class="toolbar">
                 <form class="filters" action="/complaints" method="get" role="search">
                     <input type="hidden" name="source" value="<?= $this->e($source) ?>">
+                    <input type="hidden" name="filter" value="<?= $this->e($activeFilter) ?>">
+                    <input type="hidden" name="per_page" value="<?= (int) $query['per_page'] ?>">
                     <p class="field filters__search">
-                        <label class="visually-hidden" for="register-search">Szukaj po ID, nazwisku, nr paragonu Optima, telefonie</label>
-                        <input type="search" id="register-search" name="q" placeholder="Szukaj po ID, nazwisku, nr paragonu Optima, telefonie">
+                        <label class="visually-hidden" for="register-search">Szukaj po ID, nazwisku lub telefonie</label>
+                        <input type="search" id="register-search" name="q" maxlength="100"
+                            placeholder="Szukaj po ID, nazwisku lub telefonie" value="<?= $this->e($query['q']) ?>">
                     </p>
                     <p class="field filters__date">
                         <label for="register-from">Data od</label>
-                        <input type="date" id="register-from" name="from">
+                        <input type="date" id="register-from" name="from" value="<?= $this->e($query['from']) ?>">
                     </p>
                     <p class="field filters__date">
                         <label for="register-to">Data do</label>
-                        <input type="date" id="register-to" name="to">
+                        <input type="date" id="register-to" name="to" value="<?= $this->e($query['to']) ?>">
                     </p>
                     <button class="btn btn--secondary" type="submit">Filtruj</button>
                 </form>
@@ -58,6 +69,14 @@ $verdictTones = ['accepted' => 'success', 'rejected' => 'danger'];
                     <a class="btn btn--primary" href="/complaints/new">+ Nowe zgłoszenie</a>
                 </div>
             </div>
+
+            <?php if ($filterNotice !== null): ?>
+                <p class="alert alert--danger" role="alert"><?= $this->e($filterNotice) ?></p>
+            <?php endif; ?>
+
+            <?php if ($isFiltered): ?>
+                <p class="notice" role="status">Znaleziono <?= (int) $matchedCount ?> reklamacji spełniających kryteria wyszukiwania.</p>
+            <?php endif; ?>
 
             <nav class="pills" aria-label="Filtr statusu">
                 <ul class="pills__list">
@@ -86,6 +105,11 @@ $verdictTones = ['accepted' => 'success', 'rejected' => 'danger'];
                         </tr>
                     </thead>
                     <tbody>
+                        <?php if ($complaints === []): ?>
+                            <tr>
+                                <td colspan="8">Brak reklamacji spełniających kryteria wyszukiwania.</td>
+                            </tr>
+                        <?php endif; ?>
                         <?php foreach ($complaints as $complaint): ?>
                             <tr>
                                 <th scope="row">
@@ -129,15 +153,19 @@ $verdictTones = ['accepted' => 'success', 'rejected' => 'danger'];
             </div>
 
             <footer class="table-footer">
-                <p>Wyświetlono 1–<?= count($complaints) ?> z <?= (int) $totalCount ?> reklamacji punktu <?= $this->e(strtoupper($source)) ?></p>
+                <p>Wyświetlono <?= $complaints === [] ? 0 : '1–' . count($complaints) ?> z <?= (int) ($isFiltered ? $matchedCount : $totalCount) ?> reklamacji punktu <?= $this->e(strtoupper($source)) ?></p>
                 <form class="per-page" action="/complaints" method="get">
                     <input type="hidden" name="source" value="<?= $this->e($source) ?>">
+                    <input type="hidden" name="filter" value="<?= $this->e($activeFilter) ?>">
+                    <input type="hidden" name="q" value="<?= $this->e($query['q']) ?>">
+                    <input type="hidden" name="from" value="<?= $this->e($query['from']) ?>">
+                    <input type="hidden" name="to" value="<?= $this->e($query['to']) ?>">
                     <p class="field field--inline">
                         <label for="per-page">Wyników na stronę</label>
                         <select id="per-page" name="per_page">
-                            <option>10</option>
-                            <option selected>25</option>
-                            <option>50</option>
+                            <?php foreach ($perPageOptions as $option): ?>
+                                <option value="<?= (int) $option ?>"<?= $option === $query['per_page'] ? ' selected' : '' ?>><?= (int) $option ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </p>
                     <button class="btn btn--ghost btn--sm" type="submit">Pokaż</button>

@@ -5,21 +5,55 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Repository\FakeComplaintRepository;
+use App\Validator\TaskNumberValidator;
 
 /** Telefon sklepowy: powiadomienia SMS dla klientów. */
 final class NotificationController extends AppController
 {
+    private FakeComplaintRepository $repository;
+
+    public function __construct()
+    {
+        $this->repository = new FakeComplaintRepository();
+    }
+
     public function sms(): void
     {
-        $repository = new FakeComplaintRepository();
-        $tasks = $repository->smsTasks();
+        $this->renderSms();
+    }
+
+    /** POST /m/sms — oznaczenie zadania SMS jako wysłanego (PRG). */
+    public function markSent(): void
+    {
+        $number = $this->postString('number');
+        $taskNumbers = array_column($this->repository->smsTasks(), 'number');
+
+        $errors = (new TaskNumberValidator($taskNumbers))->validate(['number' => $number]);
+
+        if ($errors !== []) {
+            // Pole jest ukryte (nie wpisuje go użytkownik), więc to błędne żądanie, a nie błąd formularza
+            http_response_code(400);
+            $this->renderSms($errors['number']);
+            return;
+        }
+
+        // TODO lab 7: zapis statusu powiadomienia w bazie.
+        $this->redirect('/m/sms?tab=sent&marked=' . urlencode($number), 303);
+    }
+
+    private function renderSms(?string $error = null): void
+    {
+        $tasks = $this->repository->smsTasks();
+        $marked = $this->queryString('marked');
 
         $this->render('mobile/sms', [
-            'pageTitle' => 'Powiadomienia SMS',
-            'store' => $repository->store(),
+            'pageTitle' => ($error !== null ? 'Błąd: ' : '') . 'Powiadomienia SMS',
+            'store' => $this->repository->store(),
             'tasks' => $tasks,
             'sentCount' => 12,
-            'tab' => ($_GET['tab'] ?? 'pending') === 'sent' ? 'sent' : 'pending',
+            'tab' => $this->queryString('tab', 'pending') === 'sent' ? 'sent' : 'pending',
+            'error' => $error,
+            'markedNumber' => in_array($marked, array_column($tasks, 'number'), true) ? $marked : null,
         ], 'base');
     }
 }

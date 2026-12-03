@@ -1,0 +1,877 @@
+{
+  "info": {
+    "name": "R-GOL – formularze (lab 6)",
+    "description": "Testy obsługi formularzy wg wzorca Post/Redirect/Get: walidacja po stronie serwera (422 + błędy przy polach), przekierowanie 303 po sukcesie i 404 dla nieistniejącej reklamacji. Wymaga uruchomionej aplikacji (docker compose up -d). Daty w testach zakładają, że dziś jest po 2026-11-20.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 GET /complaints/new – formularz",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Formularz wysyła POST na /complaints', () => pm.expect(pm.response.text()).to.include('action=\"/complaints\" method=\"post\"'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/complaints/new"
+      }
+    },
+    {
+      "name": "02 POST poprawne dane → 303 na listę",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('303 See Other (PRG)', () => pm.response.to.have.status(303));",
+              "pm.test('Przekierowanie z numerem protokołu', () => pm.response.to.have.header('Location', '/complaints?created=ALP%2F2026%2F106'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "protocol_number",
+              "value": "ALP/2026/106"
+            },
+            {
+              "key": "source",
+              "value": "alp"
+            },
+            {
+              "key": "customer_name",
+              "value": "Jan Kowalski"
+            },
+            {
+              "key": "customer_phone",
+              "value": "512 890 341"
+            },
+            {
+              "key": "customer_email",
+              "value": "jan.kowalski@example.com"
+            },
+            {
+              "key": "customer_address",
+              "value": ""
+            },
+            {
+              "key": "purchase_date",
+              "value": "2026-10-01"
+            },
+            {
+              "key": "receipt_number",
+              "value": "PA/2026/10/00001"
+            },
+            {
+              "key": "price",
+              "value": "499,99"
+            },
+            {
+              "key": "assortment",
+              "value": "football-boots"
+            },
+            {
+              "key": "manufacturer_code",
+              "value": "DJ2837-001"
+            },
+            {
+              "key": "damages[]",
+              "value": "sole-detached"
+            },
+            {
+              "key": "description",
+              "value": "Rozklejenie podeszwy po dwóch meczach."
+            },
+            {
+              "key": "claim_type",
+              "value": "refund-cash"
+            },
+            {
+              "key": "bank_account",
+              "value": ""
+            },
+            {
+              "key": "employee",
+              "value": "Adrian Kida"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "03 POST poprawne dane + wydruk → 303 do protokołu",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('303 See Other', () => pm.response.to.have.status(303));",
+              "pm.test('Przekierowanie do wydruku A4', () => pm.expect(pm.response.headers.get('Location')).to.match(/^\\/complaints\\/\\d+\\/print$/));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "protocol_number",
+              "value": "ALP/2026/106"
+            },
+            {
+              "key": "source",
+              "value": "alp"
+            },
+            {
+              "key": "customer_name",
+              "value": "Jan Kowalski"
+            },
+            {
+              "key": "customer_phone",
+              "value": "512 890 341"
+            },
+            {
+              "key": "customer_email",
+              "value": "jan.kowalski@example.com"
+            },
+            {
+              "key": "customer_address",
+              "value": ""
+            },
+            {
+              "key": "purchase_date",
+              "value": "2026-10-01"
+            },
+            {
+              "key": "receipt_number",
+              "value": "PA/2026/10/00001"
+            },
+            {
+              "key": "price",
+              "value": "499,99"
+            },
+            {
+              "key": "assortment",
+              "value": "football-boots"
+            },
+            {
+              "key": "manufacturer_code",
+              "value": "DJ2837-001"
+            },
+            {
+              "key": "damages[]",
+              "value": "sole-detached"
+            },
+            {
+              "key": "description",
+              "value": "Rozklejenie podeszwy po dwóch meczach."
+            },
+            {
+              "key": "claim_type",
+              "value": "refund-cash"
+            },
+            {
+              "key": "bank_account",
+              "value": ""
+            },
+            {
+              "key": "employee",
+              "value": "Adrian Kida"
+            },
+            {
+              "key": "print_protocol",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "04 GET /complaints?created=… – baner sukcesu",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Baner role=\"status\"', () => pm.expect(pm.response.text()).to.include('role=\"status\">Przyjęto reklamację ALP/2026/106.'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/complaints?created=ALP%2F2026%2F106"
+      }
+    },
+    {
+      "name": "05 POST bez danych → 422",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+              "pm.test('Podsumowanie błędów z role=\"alert\"', () => pm.expect(pm.response.text()).to.include('error-summary\" role=\"alert\"'));",
+              "pm.test('Pola oznaczone aria-invalid', () => pm.expect(pm.response.text()).to.include('aria-invalid=\"true\" aria-describedby=\"customer-name-error\"'));",
+              "pm.test('Komunikat przy imieniu i nazwisku', () => pm.expect(pm.response.text()).to.include('id=\"customer-name-error\"'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": []
+        }
+      }
+    },
+    {
+      "name": "06 POST zły e-mail → 422",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+              "pm.test('Podsumowanie błędów z role=\"alert\"', () => pm.expect(pm.response.text()).to.include('error-summary\" role=\"alert\"'));",
+              "pm.test('Błąd przy polu customer-email', () => pm.expect(pm.response.text()).to.include('id=\"customer-email-error\"'));",
+              "pm.test('Komunikat: Podaj poprawny adres e-mail.', () => pm.expect(pm.response.text()).to.include('Podaj poprawny adres e-mail.'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "protocol_number",
+              "value": "ALP/2026/106"
+            },
+            {
+              "key": "source",
+              "value": "alp"
+            },
+            {
+              "key": "customer_name",
+              "value": "Jan Kowalski"
+            },
+            {
+              "key": "customer_phone",
+              "value": "512 890 341"
+            },
+            {
+              "key": "customer_email",
+              "value": "jan.kowalski"
+            },
+            {
+              "key": "customer_address",
+              "value": ""
+            },
+            {
+              "key": "purchase_date",
+              "value": "2026-10-01"
+            },
+            {
+              "key": "receipt_number",
+              "value": "PA/2026/10/00001"
+            },
+            {
+              "key": "price",
+              "value": "499,99"
+            },
+            {
+              "key": "assortment",
+              "value": "football-boots"
+            },
+            {
+              "key": "manufacturer_code",
+              "value": "DJ2837-001"
+            },
+            {
+              "key": "damages[]",
+              "value": "sole-detached"
+            },
+            {
+              "key": "description",
+              "value": "Rozklejenie podeszwy po dwóch meczach."
+            },
+            {
+              "key": "claim_type",
+              "value": "refund-cash"
+            },
+            {
+              "key": "bank_account",
+              "value": ""
+            },
+            {
+              "key": "employee",
+              "value": "Adrian Kida"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "07 POST zły telefon → 422",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+              "pm.test('Podsumowanie błędów z role=\"alert\"', () => pm.expect(pm.response.text()).to.include('error-summary\" role=\"alert\"'));",
+              "pm.test('Błąd przy polu customer-phone', () => pm.expect(pm.response.text()).to.include('id=\"customer-phone-error\"'));",
+              "pm.test('Komunikat: Telefon musi mieć 9 cyfr.', () => pm.expect(pm.response.text()).to.include('Telefon musi mieć 9 cyfr.'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "protocol_number",
+              "value": "ALP/2026/106"
+            },
+            {
+              "key": "source",
+              "value": "alp"
+            },
+            {
+              "key": "customer_name",
+              "value": "Jan Kowalski"
+            },
+            {
+              "key": "customer_phone",
+              "value": "12345"
+            },
+            {
+              "key": "customer_email",
+              "value": "jan.kowalski@example.com"
+            },
+            {
+              "key": "customer_address",
+              "value": ""
+            },
+            {
+              "key": "purchase_date",
+              "value": "2026-10-01"
+            },
+            {
+              "key": "receipt_number",
+              "value": "PA/2026/10/00001"
+            },
+            {
+              "key": "price",
+              "value": "499,99"
+            },
+            {
+              "key": "assortment",
+              "value": "football-boots"
+            },
+            {
+              "key": "manufacturer_code",
+              "value": "DJ2837-001"
+            },
+            {
+              "key": "damages[]",
+              "value": "sole-detached"
+            },
+            {
+              "key": "description",
+              "value": "Rozklejenie podeszwy po dwóch meczach."
+            },
+            {
+              "key": "claim_type",
+              "value": "refund-cash"
+            },
+            {
+              "key": "bank_account",
+              "value": ""
+            },
+            {
+              "key": "employee",
+              "value": "Adrian Kida"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "08 POST refund-transfer bez konta → 422",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+              "pm.test('Podsumowanie błędów z role=\"alert\"', () => pm.expect(pm.response.text()).to.include('error-summary\" role=\"alert\"'));",
+              "pm.test('Błąd przy polu bank-account', () => pm.expect(pm.response.text()).to.include('id=\"bank-account-error\"'));",
+              "pm.test('Komunikat: Podaj 26-cyfrowy numer konta.', () => pm.expect(pm.response.text()).to.include('Podaj 26-cyfrowy numer konta.'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "protocol_number",
+              "value": "ALP/2026/106"
+            },
+            {
+              "key": "source",
+              "value": "alp"
+            },
+            {
+              "key": "customer_name",
+              "value": "Jan Kowalski"
+            },
+            {
+              "key": "customer_phone",
+              "value": "512 890 341"
+            },
+            {
+              "key": "customer_email",
+              "value": "jan.kowalski@example.com"
+            },
+            {
+              "key": "customer_address",
+              "value": ""
+            },
+            {
+              "key": "purchase_date",
+              "value": "2026-10-01"
+            },
+            {
+              "key": "receipt_number",
+              "value": "PA/2026/10/00001"
+            },
+            {
+              "key": "price",
+              "value": "499,99"
+            },
+            {
+              "key": "assortment",
+              "value": "football-boots"
+            },
+            {
+              "key": "manufacturer_code",
+              "value": "DJ2837-001"
+            },
+            {
+              "key": "damages[]",
+              "value": "sole-detached"
+            },
+            {
+              "key": "description",
+              "value": "Rozklejenie podeszwy po dwóch meczach."
+            },
+            {
+              "key": "claim_type",
+              "value": "refund-transfer"
+            },
+            {
+              "key": "bank_account",
+              "value": ""
+            },
+            {
+              "key": "employee",
+              "value": "Adrian Kida"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "09 POST employee=other bez nazwiska → 422",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+              "pm.test('Podsumowanie błędów z role=\"alert\"', () => pm.expect(pm.response.text()).to.include('error-summary\" role=\"alert\"'));",
+              "pm.test('Błąd przy polu employee-other', () => pm.expect(pm.response.text()).to.include('id=\"employee-other-error\"'));",
+              "pm.test('Komunikat: Wpisz imię i nazwisko pracownika', () => pm.expect(pm.response.text()).to.include('Wpisz imię i nazwisko pracownika'));",
+              "pm.test('Pole „Inna osoba” widoczne i włączone (bez JS)', () => pm.expect(pm.response.text()).to.match(/data-other-entry>/));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "protocol_number",
+              "value": "ALP/2026/106"
+            },
+            {
+              "key": "source",
+              "value": "alp"
+            },
+            {
+              "key": "customer_name",
+              "value": "Jan Kowalski"
+            },
+            {
+              "key": "customer_phone",
+              "value": "512 890 341"
+            },
+            {
+              "key": "customer_email",
+              "value": "jan.kowalski@example.com"
+            },
+            {
+              "key": "customer_address",
+              "value": ""
+            },
+            {
+              "key": "purchase_date",
+              "value": "2026-10-01"
+            },
+            {
+              "key": "receipt_number",
+              "value": "PA/2026/10/00001"
+            },
+            {
+              "key": "price",
+              "value": "499,99"
+            },
+            {
+              "key": "assortment",
+              "value": "football-boots"
+            },
+            {
+              "key": "manufacturer_code",
+              "value": "DJ2837-001"
+            },
+            {
+              "key": "damages[]",
+              "value": "sole-detached"
+            },
+            {
+              "key": "description",
+              "value": "Rozklejenie podeszwy po dwóch meczach."
+            },
+            {
+              "key": "claim_type",
+              "value": "refund-cash"
+            },
+            {
+              "key": "bank_account",
+              "value": ""
+            },
+            {
+              "key": "employee",
+              "value": "other"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "10 POST XSS w nazwisku → wartość escapowana",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+              "pm.test('Wartość escapowana', () => pm.expect(pm.response.text()).to.include('value=\"&lt;script&gt;alert(1)&lt;/script&gt;\"'));",
+              "pm.test('Brak surowego <script>alert', () => pm.expect(pm.response.text()).to.not.include('<script>alert(1)'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "protocol_number",
+              "value": "ALP/2026/106"
+            },
+            {
+              "key": "source",
+              "value": "alp"
+            },
+            {
+              "key": "customer_name",
+              "value": "<script>alert(1)</script>"
+            },
+            {
+              "key": "customer_phone",
+              "value": "512 890 341"
+            },
+            {
+              "key": "customer_email",
+              "value": "zly"
+            },
+            {
+              "key": "customer_address",
+              "value": ""
+            },
+            {
+              "key": "purchase_date",
+              "value": "2026-10-01"
+            },
+            {
+              "key": "receipt_number",
+              "value": "PA/2026/10/00001"
+            },
+            {
+              "key": "price",
+              "value": "499,99"
+            },
+            {
+              "key": "assortment",
+              "value": "football-boots"
+            },
+            {
+              "key": "manufacturer_code",
+              "value": "DJ2837-001"
+            },
+            {
+              "key": "damages[]",
+              "value": "sole-detached"
+            },
+            {
+              "key": "description",
+              "value": "Rozklejenie podeszwy po dwóch meczach."
+            },
+            {
+              "key": "claim_type",
+              "value": "refund-cash"
+            },
+            {
+              "key": "bank_account",
+              "value": ""
+            },
+            {
+              "key": "employee",
+              "value": "Adrian Kida"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "11 POST /complaints/105/finalize poprawnie → 303",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('303 See Other', () => pm.response.to.have.status(303));",
+              "pm.test('Przekierowanie na listę', () => pm.response.to.have.header('Location', '/complaints?finalized=105'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints/105/finalize",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "settlement",
+              "value": "cash"
+            },
+            {
+              "key": "employee",
+              "value": "Adrian Kida"
+            },
+            {
+              "key": "settled_at",
+              "value": "2026-11-20T12:00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "12 POST /complaints/105/finalize błędnie → 422",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+              "pm.test('Błąd przy dacie rozliczenia', () => pm.expect(pm.response.text()).to.include('id=\"settled-at-error\"'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints/105/finalize",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "settlement",
+              "value": "xxx"
+            },
+            {
+              "key": "employee",
+              "value": ""
+            },
+            {
+              "key": "settled_at",
+              "value": "2026-10-01T12:00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "13 POST /complaints/999/finalize → 404",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/complaints/999/finalize",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "settlement",
+              "value": "cash"
+            },
+            {
+              "key": "employee",
+              "value": "Adrian Kida"
+            },
+            {
+              "key": "settled_at",
+              "value": "2026-11-20T12:00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "14 POST /expert/92/verdict – odrzucenie bez uzasadnienia → 422",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable Content', () => pm.response.to.have.status(422));",
+              "pm.test('Podsumowanie błędów z role=\"alert\"', () => pm.expect(pm.response.text()).to.include('error-summary\" role=\"alert\"'));",
+              "pm.test('Błąd przy polu justification', () => pm.expect(pm.response.text()).to.include('id=\"justification-error\"'));",
+              "pm.test('Komunikat: Przy odrzuceniu reklamacji podaj uzasadnienie', () => pm.expect(pm.response.text()).to.include('Przy odrzuceniu reklamacji podaj uzasadnienie'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/expert/92/verdict",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "verdict",
+              "value": "rejected"
+            },
+            {
+              "key": "decided_at",
+              "value": "2026-11-20"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

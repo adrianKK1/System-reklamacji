@@ -28,11 +28,71 @@ abstract class AppController
     }
 
     /**
+     * Strona błędu 500 — bez szczegółów wyjątku (te trafiają tylko do logów).
+     */
+    protected function renderServerError(): void
+    {
+        http_response_code(500);
+        $this->render('error', ['pageTitle' => 'Błąd serwera'], 'base');
+    }
+
+    /**
      * Przekierowanie HTTP (domyślnie 302 Found) pod wskazany adres w aplikacji.
+     * Po udanym POST używamy 303 See Other (wzorzec Post/Redirect/Get).
      */
     protected function redirect(string $path, int $statusCode = 302): void
     {
         header('Location: ' . $path, true, $statusCode);
+    }
+
+    /**
+     * Pole tekstowe z $_POST. Brak pola lub inny typ (np. tablica) → pusty string.
+     */
+    protected function postString(string $key): string
+    {
+        $value = $_POST[$key] ?? '';
+
+        return is_string($value) ? trim($value) : '';
+    }
+
+    /**
+     * Pole wielokrotnego wyboru z $_POST (np. damages[]).
+     * Zwraca tylko elementy typu string; brak pola lub zły typ → pusta tablica.
+     *
+     * @return string[]
+     */
+    protected function postArray(string $key): array
+    {
+        $value = $_POST[$key] ?? [];
+
+        if (!is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_map(
+            'trim',
+            array_filter($value, static fn (mixed $item): bool => is_string($item)),
+        ));
+    }
+
+    /**
+     * Parametr tekstowy z $_GET (filtry, komunikaty po przekierowaniu).
+     */
+    protected function queryString(string $key, string $default = ''): string
+    {
+        $value = $_GET[$key] ?? $default;
+
+        return is_string($value) ? trim($value) : $default;
+    }
+
+    protected function isPost(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+    }
+
+    protected function isGet(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET';
     }
 
     /**
@@ -41,6 +101,31 @@ abstract class AppController
     protected function e(mixed $value): string
     {
         return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
+
+    /**
+     * Atrybuty dostępności pola z błędem walidacji (WCAG 3.3.1):
+     * <input ...<?= $this->errorAttributes($errors, 'customer_name', 'customer-name') ?>>
+     */
+    protected function errorAttributes(array $errors, string $field, string $id): string
+    {
+        if (!isset($errors[$field])) {
+            return '';
+        }
+
+        return ' aria-invalid="true" aria-describedby="' . $this->e($id) . '-error"';
+    }
+
+    /**
+     * Komunikat błędu pod polem. <span>, bo pola są w <p class="field">, a <p> nie może zawierać <p>.
+     */
+    protected function errorMessage(array $errors, string $field, string $id): string
+    {
+        if (!isset($errors[$field])) {
+            return '';
+        }
+
+        return '<span class="field__error" id="' . $this->e($id) . '-error">' . $this->e($errors[$field]) . '</span>';
     }
 
     private function renderToString(string $template, array $variables): string

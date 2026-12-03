@@ -1,3 +1,19 @@
+<?php
+// Pierwsze wejście (GET): puste tablice → wartości domyślne
+$errors ??= [];
+$old ??= [];
+$created ??= false;
+$selectedEmployee = $old['employee'] ?? '';
+$otherEmployee = $selectedEmployee === 'other';
+
+$errorAnchors = [
+    'customer' => 'shipment-customer',
+    'order' => 'shipment-order',
+    'employee' => 'shipment-employee',
+    'employee_other' => 'shipment-employee-other',
+];
+$errorFallbackAnchor = 'shipments-heading';
+?>
         <header class="page-header page-header--dashboard">
             <div class="page-header__main">
                 <p class="eyebrow">E-commerce • <?= $this->e($store['code']) ?> • <?= $this->e($store['street']) ?></p>
@@ -13,27 +29,41 @@
                 </div>
             </header>
 
+            <?php if ($created): ?>
+                <p class="alert alert--success" role="status">Dodano paczkę do listy wysyłek do centrali.</p>
+            <?php endif; ?>
+
+            <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
+
             <form class="inline-form" action="/shipments" method="post">
                 <p class="field">
                     <label for="shipment-customer">Imię i nazwisko klienta</label>
-                    <input type="text" id="shipment-customer" name="customer" placeholder="np. Michał Wiśniewski" required>
+                    <input type="text" id="shipment-customer" name="customer" placeholder="np. Michał Wiśniewski" maxlength="100"
+                        value="<?= $this->e($old['customer'] ?? '') ?>" required<?= $this->errorAttributes($errors, 'customer', 'shipment-customer') ?>>
+                    <?= $this->errorMessage($errors, 'customer', 'shipment-customer') ?>
                 </p>
                 <p class="field">
                     <label for="shipment-order">Nr zamówienia internetowego</label>
-                    <input class="input--mono" type="text" id="shipment-order" name="order" placeholder="np. WWW/2026/10/8941" required>
+                    <input class="input--mono" type="text" id="shipment-order" name="order" placeholder="np. WWW/2026/10/8941"
+                        pattern="WWW/\d{4}/\d{2}/\d+" value="<?= $this->e($old['order'] ?? '') ?>" required<?= $this->errorAttributes($errors, 'order', 'shipment-order') ?>>
+                    <?= $this->errorMessage($errors, 'order', 'shipment-order') ?>
                 </p>
                 <div class="field" data-other>
                     <label for="shipment-employee">Przyjął (pracownik ALP)</label>
-                    <select id="shipment-employee" name="employee" required>
+                    <select id="shipment-employee" name="employee" required<?= $this->errorAttributes($errors, 'employee', 'shipment-employee') ?>>
                         <?php foreach ($employees as $employee): ?>
-                            <option><?= $this->e($employee) ?></option>
+                            <option value="<?= $this->e($employee) ?>"<?= $selectedEmployee === $employee ? ' selected' : '' ?>><?= $this->e($employee) ?></option>
                         <?php endforeach; ?>
-                        <option value="other">Inna osoba (wpisz ręcznie)…</option>
+                        <option value="other"<?= $otherEmployee ? ' selected' : '' ?>>Inna osoba (wpisz ręcznie)…</option>
                     </select>
-                    <p class="field other-entry" data-other-entry hidden>
+                    <?= $this->errorMessage($errors, 'employee', 'shipment-employee') ?>
+                    <p class="field other-entry" data-other-entry<?= $otherEmployee ? '' : ' hidden' ?>>
                         <label class="visually-hidden" for="shipment-employee-other">Imię i nazwisko pracownika</label>
                         <input type="text" id="shipment-employee-other" name="employee_other" maxlength="100"
-                            placeholder="Imię i nazwisko pracownika" autocomplete="off" disabled>
+                            placeholder="Imię i nazwisko pracownika" autocomplete="off"
+                            value="<?= $this->e($old['employee_other'] ?? '') ?>"
+                            <?= $otherEmployee ? 'required' : 'disabled' ?><?= $this->errorAttributes($errors, 'employee_other', 'shipment-employee-other') ?>>
+                        <?= $this->errorMessage($errors, 'employee_other', 'shipment-employee-other') ?>
                     </p>
                 </div>
                 <button class="btn btn--primary" type="submit">+ Dodaj paczkę do centrali</button>

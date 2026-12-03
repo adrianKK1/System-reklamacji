@@ -21,27 +21,59 @@ $routing->get('/', DefaultController::class, 'index');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'authenticate');
 $routing->get('/complaints', ComplaintController::class, 'index');
+$routing->post('/complaints', ComplaintController::class, 'store');
+$routing->post('/complaints/notify', DefaultController::class, 'markNotified');
 $routing->get('/complaints/new', ComplaintController::class, 'create');
 $routing->get('/complaints/{id}/finalize', ComplaintController::class, 'finalize');
+$routing->post('/complaints/{id}/finalize', ComplaintController::class, 'settle');
 $routing->get('/complaints/{id}/print', ComplaintController::class, 'print');
 $routing->get('/reports', ReportController::class, 'index');
 $routing->get('/shipments', ShipmentController::class, 'index');
+$routing->post('/shipments', ShipmentController::class, 'store');
 
 // Panel rzeczoznawcy GROM (widok webowy)
 $routing->get('/expert', ExpertController::class, 'index');
+$routing->post('/expert/{id}/verdict', ExpertController::class, 'storeVerdict');
 
 // Widoki mobilne
 $routing->get('/m/complaints', ComplaintController::class, 'mobileIndex');
 $routing->get('/m/sms', NotificationController::class, 'sms');
+$routing->post('/m/sms', NotificationController::class, 'markSent');
 $routing->get('/m/expert/{id}', ExpertController::class, 'mobileVerdict');
+$routing->post('/m/expert/{id}', ExpertController::class, 'storeMobileVerdict');
 $routing->get('/status/{id}', CustomerController::class, 'status');
 $routing->get('/status/{id}/decision', CustomerController::class, 'decision');
 
-$routeFound = $routing->dispatch(
-    $_SERVER['REQUEST_METHOD'],
-    $_SERVER['REQUEST_URI'],
-);
+try {
+    $routeFound = $routing->dispatch(
+        $_SERVER['REQUEST_METHOD'] ?? 'GET',
+        $_SERVER['REQUEST_URI'] ?? '/',
+    );
 
-if (!$routeFound) {
-    (new DefaultController())->notFound();
+    if (!$routeFound) {
+        (new DefaultController())->notFound();
+    }
+} catch (\Throwable $exception) {
+    // Szczegóły tylko do logu serwera (docker compose logs php) — użytkownik widzi przyjazny komunikat
+    error_log((string) $exception);
+
+    // Usuwamy ewentualny częściowo wyrenderowany HTML
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+
+    if (!headers_sent()) {
+        header_remove('Location');
+    }
+
+    try {
+        (new DefaultController())->serverError();
+    } catch (\Throwable $renderException) {
+        error_log((string) $renderException);
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: text/plain; charset=UTF-8');
+        }
+        echo 'Wystąpił błąd serwera. Spróbuj ponownie później.';
+    }
 }

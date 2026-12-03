@@ -3,10 +3,29 @@ $customer = $current['customer'];
 $product = $current['product'];
 // Dodatkowa klasa karty wyniku (prezentacja, więc mapowanie zostaje w widoku)
 $verdictModifiers = ['rejected' => ' choice-card--danger'];
+
+// Pierwsze wejście (GET): puste tablice → wartości domyślne
+$errors ??= [];
+$old ??= [];
+$savedNumber ??= null;
+
+$errorAnchors = [
+    'verdict' => 'verdict-' . array_key_first($verdicts),
+    'decided_at' => 'decided-at',
+    'returned_at' => 'returned-at',
+    'repair_sent_at' => 'repair-sent',
+    'repair_returned_at' => 'repair-returned',
+    'justification' => 'justification',
+];
+$errorFallbackAnchor = 'decision-heading';
 ?>
         <header class="page-header">
             <h1 class="page-title">Panel rzeczoznawcy <span class="page-title__accent">— <?= $this->e($warehouse['name']) ?></span></h1>
         </header>
+
+        <?php if ($savedNumber !== null): ?>
+            <p class="alert alert--success" role="status">Zapisano ocenę reklamacji <?= $this->e($savedNumber) ?> i przekazano ją na listę powiadomień sklepu ALP.</p>
+        <?php endif; ?>
 
         <section aria-labelledby="expert-kpi">
             <h2 class="visually-hidden" id="expert-kpi">Stan kolejki</h2>
@@ -102,12 +121,16 @@ $verdictModifiers = ['rejected' => ' choice-card--danger'];
                         <h4 class="section-title" id="decision-heading">Decyzja i protokół rzeczoznawcy (GROM) <small class="label">Wymóg formalny art. 7a</small></h4>
 
                         <form class="decision-form" action="/expert/<?= (int) $current['id'] ?>/verdict" method="post">
+                            <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
+
                             <fieldset>
                                 <legend class="field-label">Wynik orzeczenia merytorycznego</legend>
+                                <?= $this->errorMessage($errors, 'verdict', 'verdict') ?>
                                 <div class="choice-grid">
                                     <?php foreach ($verdicts as $value => $verdict): ?>
                                         <label class="choice-card<?= $verdictModifiers[$value] ?? '' ?>">
-                                            <input type="radio" name="verdict" value="<?= $this->e($value) ?>" required>
+                                            <input type="radio" id="verdict-<?= $this->e($value) ?>" name="verdict" value="<?= $this->e($value) ?>"
+                                                <?= ($old['verdict'] ?? '') === $value ? 'checked' : '' ?> required<?= $this->errorAttributes($errors, 'verdict', 'verdict') ?>>
                                             <?= $this->e($verdict['label']) ?>
                                         </label>
                                     <?php endforeach; ?>
@@ -117,11 +140,15 @@ $verdictModifiers = ['rejected' => ' choice-card--danger'];
                             <div class="field-row">
                                 <p class="field">
                                     <label for="decided-at">Rozpatrzono dnia</label>
-                                    <input type="date" id="decided-at" name="decided_at" value="<?= $today->format('Y-m-d') ?>" required>
+                                    <input type="date" id="decided-at" name="decided_at" max="<?= $today->format('Y-m-d') ?>"
+                                        value="<?= $this->e($old['decided_at'] ?? $today->format('Y-m-d')) ?>" required<?= $this->errorAttributes($errors, 'decided_at', 'decided-at') ?>>
+                                    <?= $this->errorMessage($errors, 'decided_at', 'decided-at') ?>
                                 </p>
                                 <p class="field">
                                     <label for="returned-at">Zwrócono dnia (transport do salonu ALP)</label>
-                                    <input type="date" id="returned-at" name="returned_at" value="<?= $today->format('Y-m-d') ?>">
+                                    <input type="date" id="returned-at" name="returned_at" max="<?= $today->format('Y-m-d') ?>"
+                                        value="<?= $this->e($old['returned_at'] ?? $today->format('Y-m-d')) ?>"<?= $this->errorAttributes($errors, 'returned_at', 'returned-at') ?>>
+                                    <?= $this->errorMessage($errors, 'returned_at', 'returned-at') ?>
                                 </p>
                             </div>
 
@@ -130,19 +157,24 @@ $verdictModifiers = ['rejected' => ' choice-card--danger'];
                                 <div class="field-row">
                                     <p class="field">
                                         <label for="repair-sent">Data przekazania do szewca</label>
-                                        <input type="date" id="repair-sent" name="repair_sent_at">
+                                        <input type="date" id="repair-sent" name="repair_sent_at" max="<?= $today->format('Y-m-d') ?>"
+                                            value="<?= $this->e($old['repair_sent_at'] ?? '') ?>"<?= $this->errorAttributes($errors, 'repair_sent_at', 'repair-sent') ?>>
+                                        <?= $this->errorMessage($errors, 'repair_sent_at', 'repair-sent') ?>
                                     </p>
                                     <p class="field">
                                         <label for="repair-returned">Data odbioru od szewca</label>
-                                        <input type="date" id="repair-returned" name="repair_returned_at">
+                                        <input type="date" id="repair-returned" name="repair_returned_at" max="<?= $today->format('Y-m-d') ?>"
+                                            value="<?= $this->e($old['repair_returned_at'] ?? '') ?>"<?= $this->errorAttributes($errors, 'repair_returned_at', 'repair-returned') ?>>
+                                        <?= $this->errorMessage($errors, 'repair_returned_at', 'repair-returned') ?>
                                     </p>
                                 </div>
                                 <p class="hint"><small>Wypełnij wyłącznie w przypadku wyboru statusu „Naprawa u szewca”. Czas standardowej naprawy w punkcie partnerskim wynosi do 48h roboczych.</small></p>
                             </fieldset>
 
                             <p class="field">
-                                <label for="justification">Informacje dodatkowe / uzasadnienie decyzji dla klienta i salonu</label>
-                                <textarea id="justification" name="justification" rows="4"></textarea>
+                                <label for="justification">Informacje dodatkowe / uzasadnienie decyzji dla klienta i salonu <small class="hint">(wymagane przy odrzuceniu, min. 10 znaków)</small></label>
+                                <textarea id="justification" name="justification" rows="4" maxlength="1000"<?= $this->errorAttributes($errors, 'justification', 'justification') ?>><?= $this->e($old['justification'] ?? '') ?></textarea>
+                                <?= $this->errorMessage($errors, 'justification', 'justification') ?>
                             </p>
 
                             <p class="signature">Podpis rzeczoznawcy: <strong><?= $this->e($warehouse['expert']) ?></strong></p>

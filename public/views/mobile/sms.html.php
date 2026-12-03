@@ -23,6 +23,14 @@
                 </ul>
             </nav>
 
+            <?php if (($error ?? null) !== null): ?>
+                <p class="alert alert--danger" role="alert"><?= $this->e($error) ?></p>
+            <?php endif; ?>
+
+            <?php if (($markedNumber ?? null) !== null): ?>
+                <p class="alert alert--success" role="status">Oznaczono SMS do reklamacji <?= $this->e($markedNumber) ?> jako wysłany.</p>
+            <?php endif; ?>
+
             <aside class="callout" aria-label="Procedura ekspresowa">
                 <p><strong>Procedura ekspresowa:</strong> kliknij „Otwórz SMS”, aby otworzyć systemową aplikację z gotową treścią, a po wysłaniu oznacz zadanie.</p>
             </aside>

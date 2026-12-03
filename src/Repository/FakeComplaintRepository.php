@@ -50,6 +50,75 @@ final class FakeComplaintRepository
         return 6;
     }
 
+    /*
+     * Słowniki formularza przyjęcia reklamacji. Korzystają z nich widok (lista opcji)
+     * i walidator (biała lista dozwolonych wartości) — klucze to wartości pól formularza.
+     */
+
+    /** Źródło zgłoszenia (pole "source"). */
+    public function complaintSources(): array
+    {
+        return [
+            'alp' => 'ALP (stacjonarnie)',
+            'grom' => 'GROM (stadion)',
+            'marta' => 'Marta',
+            'damian' => 'Damian',
+            'courier' => 'Kurier / D2D',
+        ];
+    }
+
+    /** Rodzaj asortymentu (pole "assortment"). */
+    public function assortments(): array
+    {
+        return [
+            'football-boots' => 'Buty piłkarskie',
+            'other-shoes' => 'Buty inne',
+            'clothing' => 'Odzież',
+            'balls' => 'Piłki meczowe / treningowe',
+            'goalkeeper-gloves' => 'Rękawice bramkarskie',
+            'accessories' => 'Akcesoria inne',
+        ];
+    }
+
+    /** Typowe uszkodzenia do szybkiego wyboru (pole "damages[]"). */
+    public function commonDamages(): array
+    {
+        return [
+            'sole-detached' => 'Rozklejenie podeszwy z cholewką',
+            'stud-cracked' => 'Pęknięcie kołka/podeszwy',
+            'heel-worn' => 'Przetarcie zapiętka',
+            'seam-torn' => 'Rozprucie szwu w przedniej części',
+        ];
+    }
+
+    /** Żądanie klienta (pole "claim_type"). */
+    public function claimTypes(): array
+    {
+        return [
+            'refund-cash' => 'Zwrot / wymiana (gotówka/karta)',
+            'refund-transfer' => 'Zwrot (przelew na konto)',
+            'repair' => 'Naprawa (rzeczoznawca)',
+            'price-reduction' => 'Obniżenie ceny',
+        ];
+    }
+
+    /** Okresy raportu (pole "period" w /reports). Pierwszy klucz = domyślny. */
+    public function reportPeriods(): array
+    {
+        return [
+            '2026-10' => 'Październik 2026',
+            '2026-09' => 'Wrzesień 2026',
+            'last-quarter' => 'Ostatni kwartał',
+            'year' => 'Cały rok',
+        ];
+    }
+
+    /** Dozwolone liczby wyników na stronę w rejestrze (pole "per_page"). */
+    public function perPageOptions(): array
+    {
+        return [10, 25, 50];
+    }
+
     /** Profile logowania do stanowiska. */
     public function loginProfiles(): array
     {

@@ -9,10 +9,9 @@
                     <p class="field field--inline">
                         <label for="period">Miesiąc</label>
                         <select id="period" name="period">
-                            <option selected><?= $this->e($period) ?></option>
-                            <option>Wrzesień 2026</option>
-                            <option>Ostatni kwartał</option>
-                            <option>Cały rok</option>
+                            <?php foreach ($periods as $value => $label): ?>
+                                <option value="<?= $this->e($value) ?>"<?= $value === $period ? ' selected' : '' ?>><?= $this->e($label) ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </p>
                     <button class="btn btn--ghost btn--sm" type="submit">Pokaż</button>

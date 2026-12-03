@@ -7,11 +7,11 @@ services:
       - "${APP_PORT:-8080}:80"
     volumes:
       - .:/app/
-    links:
+    depends_on:
       - php
     networks:
       - pg-network
-  
+
   db:
     build:
       context: .
@@ -19,25 +19,48 @@ services:
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-db}
+      POSTGRES_USER: ${POSTGRES_USER:-docker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docker}
     networks:
       - pg-network
     volumes:
-      - ./docker/db:/docker-entrypoint-initdb.d
-  
+      - pg-data:/var/lib/postgresql/data
+      - ./docker/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h 127.0.0.1: w trakcie skryptów init Postgres słucha tylko na sockecie,
+      # więc "healthy" pojawi się dopiero po ich zakończeniu.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-docker} -d ${POSTGRES_DB:-db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   php:
     build:
       context: .
       dockerfile: docker/php/Dockerfile
     volumes:
       - .:/app
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-db}
+      DB_USER: ${POSTGRES_USER:-docker}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-docker}
+    extra_hosts:
+      # Xdebug łączy się z IDE na hoście (na Linuksie ten wpis nie istnieje domyślnie)
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - pg-network
-  
+
+  # Lokalny model AI (lab 4) — kod aplikacji go nie używa.
+  # Uruchamianie: docker compose --profile ai up -d (wymaga karty NVIDIA).
   ollama:
     image: ollama/ollama:latest
+    profiles: ["ai"]
     gpus: all
     ports:
       - "11434:11434"
@@ -57,13 +80,13 @@ services:
     image: dpage/pgadmin4:latest
     container_name: ${PGADMIN_CONTAINER_NAME:-pg-admin}
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
     ports:
       - "${PGADMIN_PORT:-5050}:80"
     networks:
       - pg-network
-  
+
 networks:
   pg-network:
 

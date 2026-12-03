@@ -3,6 +3,22 @@ $product = $complaint['product'];
 $urgent = $complaint['daysLeft'] <= 1;
 // Dodatkowa klasa karty wyniku (prezentacja, więc mapowanie zostaje w widoku)
 $verdictModifiers = ['rejected' => ' option-card--danger'];
+
+// Pierwsze wejście (GET): puste tablice → wartości domyślne
+$errors ??= [];
+$old ??= [];
+$saved ??= false;
+// Sekcja z datami szewca jest rozwinięta, gdy ma wartości albo błędy (bez JS też je widać)
+$repairOpen = ($old['repair_sent_at'] ?? '') !== '' || ($old['repair_returned_at'] ?? '') !== ''
+    || isset($errors['repair_sent_at']) || isset($errors['repair_returned_at']);
+
+$errorAnchors = [
+    'verdict' => 'm-verdict-' . array_key_first($verdicts),
+    'repair_sent_at' => 'm-repair-sent',
+    'repair_returned_at' => 'm-repair-returned',
+    'justification' => 'm-justification',
+];
+$errorFallbackAnchor = 'verdict-claim';
 ?>
     <div class="m-app">
         <header class="m-header">
@@ -18,6 +34,10 @@ $verdictModifiers = ['rejected' => ' option-card--danger'];
         </header>
 
         <main class="m-main">
+            <?php if ($saved): ?>
+                <p class="alert alert--success" role="status">Zapisano ocenę reklamacji <?= $this->e($complaint['number']) ?>.</p>
+            <?php endif; ?>
+
             <p class="m-sla" role="alert">
                 SLA reklamacji:
                 <span class="tag<?= $urgent ? ' tag--danger' : '' ?>"><?= $urgent ? 'Pilne: kończy się jutro!' : 'Pozostało ' . (int) $complaint['daysLeft'] . ' dni' ?></span>
@@ -47,27 +67,35 @@ $verdictModifiers = ['rejected' => ' option-card--danger'];
             </article>
 
             <form class="m-card m-form" action="/m/expert/<?= (int) $complaint['id'] ?>" method="post">
+                <?php require __DIR__ . '/../partials/form-errors.html.php'; ?>
+
                 <fieldset class="option-group">
                     <legend class="m-card__title">Wybierz wynik oceny rzeczoznawcy <small class="label">(krok 1/2)</small></legend>
+                    <?= $this->errorMessage($errors, 'verdict', 'm-verdict') ?>
                     <?php foreach ($verdicts as $value => $verdict): ?>
                         <label class="option-card option-card--stacked<?= $verdictModifiers[$value] ?? '' ?>">
-                            <input type="radio" name="verdict" value="<?= $this->e($value) ?>" required>
+                            <input type="radio" id="m-verdict-<?= $this->e($value) ?>" name="verdict" value="<?= $this->e($value) ?>"
+                                <?= ($old['verdict'] ?? '') === $value ? 'checked' : '' ?> required<?= $this->errorAttributes($errors, 'verdict', 'm-verdict') ?>>
                             <span class="option-card__label"><strong class="option-card__title"><?= $this->e($verdict['label']) ?></strong></span>
                             <small class="option-card__note"><?= $this->e($verdict['hint']) ?></small>
                         </label>
                     <?php endforeach; ?>
                 </fieldset>
 
-                <details class="m-details">
+                <details class="m-details"<?= $repairOpen ? ' open' : '' ?>>
                     <summary>+ Dodaj daty szewca (do szewca / od szewca)</summary>
                     <div class="field-row">
                         <p class="field">
                             <label for="m-repair-sent">Do szewca</label>
-                            <input type="date" id="m-repair-sent" name="repair_sent_at">
+                            <input type="date" id="m-repair-sent" name="repair_sent_at" max="<?= $today->format('Y-m-d') ?>"
+                                value="<?= $this->e($old['repair_sent_at'] ?? '') ?>"<?= $this->errorAttributes($errors, 'repair_sent_at', 'm-repair-sent') ?>>
+                            <?= $this->errorMessage($errors, 'repair_sent_at', 'm-repair-sent') ?>
                         </p>
                         <p class="field">
                             <label for="m-repair-returned">Od szewca</label>
-                            <input type="date" id="m-repair-returned" name="repair_returned_at">
+                            <input type="date" id="m-repair-returned" name="repair_returned_at" max="<?= $today->format('Y-m-d') ?>"
+                                value="<?= $this->e($old['repair_returned_at'] ?? '') ?>"<?= $this->errorAttributes($errors, 'repair_returned_at', 'm-repair-returned') ?>>
+                            <?= $this->errorMessage($errors, 'repair_returned_at', 'm-repair-returned') ?>
                         </p>
                     </div>
                 </details>
@@ -82,9 +110,10 @@ $verdictModifiers = ['rejected' => ' option-card--danger'];
                 </section>
 
                 <p class="field">
-                    <label for="m-justification">Informacje dodatkowe / uzasadnienie (opcjonalnie)</label>
-                    <textarea id="m-justification" name="justification" rows="3"
-                        placeholder="Wpisz uzasadnienie decyzji rzeczoznawcy lub instrukcję dla salonu…"></textarea>
+                    <label for="m-justification">Informacje dodatkowe / uzasadnienie (wymagane przy odrzuceniu)</label>
+                    <textarea id="m-justification" name="justification" rows="3" maxlength="1000"
+                        placeholder="Wpisz uzasadnienie decyzji rzeczoznawcy lub instrukcję dla salonu…"<?= $this->errorAttributes($errors, 'justification', 'm-justification') ?>><?= $this->e($old['justification'] ?? '') ?></textarea>
+                    <?= $this->errorMessage($errors, 'justification', 'm-justification') ?>
                 </p>
 
                 <footer class="m-submit">
