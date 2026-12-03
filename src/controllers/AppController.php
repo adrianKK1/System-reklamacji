@@ -94,6 +94,31 @@ abstract class AppController
         return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
     }
 
+    /**
+     * Atrybuty dostępności pola z błędem walidacji (WCAG 3.3.1):
+     * <input ...<?= $this->errorAttributes($errors, 'customer_name', 'customer-name') ?>>
+     */
+    protected function errorAttributes(array $errors, string $field, string $id): string
+    {
+        if (!isset($errors[$field])) {
+            return '';
+        }
+
+        return ' aria-invalid="true" aria-describedby="' . $this->e($id) . '-error"';
+    }
+
+    /**
+     * Komunikat błędu pod polem. <span>, bo pola są w <p class="field">, a <p> nie może zawierać <p>.
+     */
+    protected function errorMessage(array $errors, string $field, string $id): string
+    {
+        if (!isset($errors[$field])) {
+            return '';
+        }
+
+        return '<span class="field__error" id="' . $this->e($id) . '-error">' . $this->e($errors[$field]) . '</span>';
+    }
+
     private function renderToString(string $template, array $variables): string
     {
         $templatePath = dirname(__DIR__, 2) . '/public/views/' . $template . '.html.php';

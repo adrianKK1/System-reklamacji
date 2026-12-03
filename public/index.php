@@ -21,6 +21,7 @@ $routing->get('/', DefaultController::class, 'index');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'authenticate');
 $routing->get('/complaints', ComplaintController::class, 'index');
+$routing->post('/complaints', ComplaintController::class, 'store');
 $routing->get('/complaints/new', ComplaintController::class, 'create');
 $routing->get('/complaints/{id}/finalize', ComplaintController::class, 'finalize');
 $routing->get('/complaints/{id}/print', ComplaintController::class, 'print');

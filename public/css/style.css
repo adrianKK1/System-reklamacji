@@ -523,6 +523,31 @@ legend {
     cursor: not-allowed;
 }
 
+/* Błąd z walidacji po stronie serwera (lab 6) — stan wynika z atrybutu dostępności.
+   Kolor ramki to tylko wzmocnienie: zawsze towarzyszy mu komunikat tekstowy .field__error. */
+.field [aria-invalid="true"] {
+    border-color: var(--color-danger);
+    box-shadow: inset 4px 0 0 var(--color-danger);
+}
+
+/* Chip / karta wyboru z błędem (ukryty input, więc obramowujemy cały label) */
+:is(.chip, .choice-card, .option-card):has(> input[aria-invalid="true"]) {
+    box-shadow: inset 0 0 0 1.5px var(--color-danger);
+}
+
+/* Komunikat pod polem: --color-danger-text ma kontrast ≥ 4.5:1 w obu motywach
+   (#ffb4ab na ciemnych kartach, #ba1a1a na jasnych) */
+.field__error {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-danger-text);
+}
+
+.field__error::before {
+    content: "⚠ ";
+}
+
 /* Modyfikatory pól: ".field .klasa" (0,2,0) wygrywa z ".field :is(input)" (0,1,1) */
 .field .input--price {
     font-weight: 700;
@@ -1797,6 +1822,28 @@ legend {
 
 .alert--danger .alert__title {
     color: var(--color-danger-text);
+}
+
+/* Baner sukcesu po przekierowaniu (PRG): "Przyjęto reklamację …" */
+.alert--success {
+    font-weight: 600;
+    color: var(--color-text);
+    background-color: var(--color-brand-soft);
+    border-left-color: var(--color-brand);
+}
+
+/* Podsumowanie błędów formularza — lista linków do pól */
+.error-summary__list {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding-left: var(--space-3);
+}
+
+.error-summary__list a {
+    font-weight: 600;
+    color: var(--color-danger-text);
+    text-decoration: underline;
 }
 
 /* --- Sekcja pilnych: alert + karty jedna pod drugą --- */

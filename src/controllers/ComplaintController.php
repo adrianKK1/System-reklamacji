@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Validator\ComplaintValidator;
+use App\Validator\Validator;
+
 final class ComplaintController extends StorePanelController
 {
     private const CONSIDERATION_DAYS = 14;
@@ -11,8 +14,8 @@ final class ComplaintController extends StorePanelController
     /** Rejestr reklamacji z filtrami (ALP / GROM). */
     public function index(): void
     {
-        $source = ($_GET['source'] ?? 'alp') === 'grom' ? 'grom' : 'alp';
-        $filter = (string) ($_GET['filter'] ?? 'all');
+        $source = $this->queryString('source', 'alp') === 'grom' ? 'grom' : 'alp';
+        $filter = $this->queryString('filter', 'all');
 
         $this->renderStore('complaints', [
             'pageTitle' => 'Rejestr reklamacji',
@@ -22,54 +25,74 @@ final class ComplaintController extends StorePanelController
             'filters' => $this->repository->listFilters(),
             'complaints' => $this->repository->complaints(),
             'totalCount' => 18,
+            'createdNumber' => $this->createdNumber(),
         ], $source);
     }
 
-    /** Formularz przyjęcia nowej reklamacji. */
+    /** GET /complaints/new — formularz przyjęcia nowej reklamacji. */
     public function create(): void
     {
-        $receivedAt = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Warsaw'));
-        $store = $this->repository->store();
-        $nextId = 106; // TODO: kolejny numer z bazy danych
-
-        $this->renderStore('complaint-form', [
-            'pageTitle' => 'Nowe zgłoszenie reklamacyjne',
-            'protocolNumber' => sprintf('%s/%s/%d', $store['prefix'], $receivedAt->format('Y'), $nextId),
-            'receivedAt' => $receivedAt,
-            'deadline' => $receivedAt->modify('+' . self::CONSIDERATION_DAYS . ' days'),
-            'considerationDays' => self::CONSIDERATION_DAYS,
-            'sources' => [
-                'alp' => 'ALP (stacjonarnie)',
-                'grom' => 'GROM (stadion)',
-                'marta' => 'Marta',
-                'damian' => 'Damian',
-                'courier' => 'Kurier / D2D',
-            ],
-            'assortments' => [
-                'football-boots' => 'Buty piłkarskie',
-                'other-shoes' => 'Buty inne',
-                'clothing' => 'Odzież',
-                'balls' => 'Piłki meczowe / treningowe',
-                'goalkeeper-gloves' => 'Rękawice bramkarskie',
-                'accessories' => 'Akcesoria inne',
-            ],
-            'commonDamages' => [
-                'sole-detached' => 'Rozklejenie podeszwy z cholewką',
-                'stud-cracked' => 'Pęknięcie kołka/podeszwy',
-                'heel-worn' => 'Przetarcie zapiętka',
-                'seam-torn' => 'Rozprucie szwu w przedniej części',
-            ],
-            'claimTypes' => [
-                'refund-cash' => 'Zwrot / wymiana (gotówka/karta)',
-                'refund-transfer' => 'Zwrot (przelew na konto)',
-                'repair' => 'Naprawa (rzeczoznawca)',
-                'price-reduction' => 'Obniżenie ceny',
-            ],
-            'employees' => $this->repository->employees(),
-        ], 'new');
+        $this->renderComplaintForm();
     }
 
-    /** Finalizacja reklamacji – wydanie towaru / rozliczenie z klientem. */
+    /**
+     * POST /complaints — przyjęcie reklamacji (wzorzec Post/Redirect/Get).
+     * Błędy → 422 + ten sam formularz; sukces → 303 na listę albo do wydruku.
+     */
+    public function store(): void
+    {
+        $old = [
+            'protocol_number' => $this->postString('protocol_number'),
+            'source' => $this->postString('source'),
+            'customer_name' => $this->postString('customer_name'),
+            'customer_phone' => $this->postString('customer_phone'),
+            'customer_email' => $this->postString('customer_email'),
+            'customer_address' => $this->postString('customer_address'),
+            'purchase_date' => $this->postString('purchase_date'),
+            'receipt_number' => $this->postString('receipt_number'),
+            'price' => $this->postString('price'),
+            'assortment' => $this->postString('assortment'),
+            'manufacturer_code' => $this->postString('manufacturer_code'),
+            'manufacturer' => $this->postString('manufacturer'),
+            'size' => $this->postString('size'),
+            'optima_code' => $this->postString('optima_code'),
+            'product_name' => $this->postString('product_name'),
+            'damages' => $this->postArray('damages'),
+            'description' => $this->postString('description'),
+            'claim_type' => $this->postString('claim_type'),
+            'bank_account' => $this->postString('bank_account'),
+            'employee' => $this->postString('employee'),
+            'employee_other' => $this->postString('employee_other'),
+            'print_protocol' => $this->postString('print_protocol'),
+        ];
+
+        $validator = new ComplaintValidator(
+            array_keys($this->repository->complaintSources()),
+            array_keys($this->repository->assortments()),
+            array_keys($this->repository->commonDamages()),
+            array_keys($this->repository->claimTypes()),
+            $this->repository->employees(),
+        );
+        $errors = $validator->validate($old);
+
+        if ($errors !== []) {
+            http_response_code(422);
+            $this->renderComplaintForm($old, $errors);
+            return;
+        }
+
+        // TODO lab 7: zapis reklamacji w PostgreSQL (INSERT … RETURNING id).
+        if ($old['print_protocol'] === '1') {
+            // TODO lab 7: ID nowo zapisanej reklamacji zamiast pierwszej z danych przykładowych.
+            $id = (int) array_key_first($this->repository->complaints());
+            $this->redirect('/complaints/' . $id . '/print', 303);
+            return;
+        }
+
+        $this->redirect('/complaints?created=' . urlencode($old['protocol_number']), 303);
+    }
+
+    /** GET /complaints/{id}/finalize — finalizacja: wydanie towaru / rozliczenie z klientem. */
     public function finalize(int $id): void
     {
         $complaint = $this->repository->find($id);
@@ -84,7 +107,7 @@ final class ComplaintController extends StorePanelController
             'complaint' => $complaint,
             'settlementOptions' => $this->repository->settlementOptions(),
             'employees' => $this->repository->employees(),
-            'now' => new \DateTimeImmutable('now', new \DateTimeZone('Europe/Warsaw')),
+            'now' => new \DateTimeImmutable('now', Validator::timezone()),
         ], 'alp');
     }
 
@@ -115,5 +138,38 @@ final class ComplaintController extends StorePanelController
             'complaints' => $this->repository->complaints(),
             'totalCount' => 142,
         ], 'base');
+    }
+
+    /**
+     * Wspólne dane formularza przyjęcia — dla GET (puste $old/$errors) i po błędach walidacji.
+     */
+    private function renderComplaintForm(array $old = [], array $errors = []): void
+    {
+        $receivedAt = new \DateTimeImmutable('now', Validator::timezone());
+        $store = $this->repository->store();
+        $nextId = 106; // TODO lab 7: kolejny numer z bazy danych
+
+        $this->renderStore('complaint-form', [
+            'pageTitle' => ($errors !== [] ? 'Popraw błędy: ' : '') . 'Nowe zgłoszenie reklamacyjne',
+            'protocolNumber' => sprintf('%s/%s/%d', $store['prefix'], $receivedAt->format('Y'), $nextId),
+            'receivedAt' => $receivedAt,
+            'deadline' => $receivedAt->modify('+' . self::CONSIDERATION_DAYS . ' days'),
+            'considerationDays' => self::CONSIDERATION_DAYS,
+            'sources' => $this->repository->complaintSources(),
+            'assortments' => $this->repository->assortments(),
+            'commonDamages' => $this->repository->commonDamages(),
+            'claimTypes' => $this->repository->claimTypes(),
+            'employees' => $this->repository->employees(),
+            'old' => $old,
+            'errors' => $errors,
+        ], 'new');
+    }
+
+    /** Numer protokołu z ?created=… (po udanym POST /complaints); zły format → null. */
+    private function createdNumber(): ?string
+    {
+        $number = $this->queryString('created');
+
+        return ComplaintValidator::isProtocolNumber($number) ? $number : null;
     }
 }

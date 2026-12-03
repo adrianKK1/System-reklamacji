@@ -13,6 +13,10 @@ $verdictTones = ['accepted' => 'success', 'rejected' => 'danger'];
             <p class="live-badge">Synchronizacja Optima: <strong class="status-dot">live</strong></p>
         </header>
 
+        <?php if ($createdNumber !== null): ?>
+            <p class="alert alert--success" role="status">Przyjęto reklamację <?= $this->e($createdNumber) ?>.</p>
+        <?php endif; ?>
+
         <nav class="segmented" aria-label="Punkt">
             <ul class="segmented__list">
                 <li><a class="segmented__link" href="/complaints?source=alp"<?= $source === 'alp' ? ' aria-current="page"' : '' ?>>Reklamacje ALP (Aleja Pokoju) <span class="badge">18</span></a></li>
