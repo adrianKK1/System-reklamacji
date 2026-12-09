@@ -164,7 +164,9 @@ final class ComplaintController extends StorePanelController
         $validator = new SettlementValidator(
             array_keys($this->repository->settlementOptions()),
             $this->repository->employees(),
-            $complaint->getCreatedAt() ?? new \DateTimeImmutable('now', Validator::timezone()),
+            // Pole datetime-local ma dokładność do minuty, a created_at z bazy ma sekundy —
+            // bez obcięcia rozliczenie w tej samej minucie co przyjęcie byłoby "wcześniejsze"
+            self::toMinute($complaint->getCreatedAt() ?? new \DateTimeImmutable('now', Validator::timezone())),
         );
         $errors = $validator->validate($old);
 
@@ -275,6 +277,11 @@ final class ComplaintController extends StorePanelController
     private static function nullIfEmpty(string $value): ?string
     {
         return $value === '' ? null : $value;
+    }
+
+    private static function toMinute(\DateTimeImmutable $date): \DateTimeImmutable
+    {
+        return $date->setTime((int) $date->format('H'), (int) $date->format('i'));
     }
 
     private function renderFinalizeForm(Complaint $complaint, array $old = [], array $errors = []): void

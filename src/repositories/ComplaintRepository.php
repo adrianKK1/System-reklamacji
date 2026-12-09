@@ -43,6 +43,22 @@ final class ComplaintRepository
         return $complaints;
     }
 
+    /** @return list<Complaint> od najstarszych — najbliższy termin 14 dni pierwszy */
+    public function findByStatus(string $status): array
+    {
+        $statement = $this->database->prepare(
+            'SELECT ' . self::SELECT_COLUMNS . ' FROM complaints WHERE status = :status ORDER BY created_at, id'
+        );
+        $statement->execute(['status' => $status]);
+
+        $complaints = [];
+        foreach ($statement->fetchAll() as $row) {
+            $complaints[] = $this->mapRowToComplaint($row);
+        }
+
+        return $complaints;
+    }
+
     public function find(int $id): ?Complaint
     {
         $statement = $this->database->prepare(

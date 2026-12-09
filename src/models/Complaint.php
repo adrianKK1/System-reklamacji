@@ -251,9 +251,19 @@ final class Complaint
         return (int) $now->diff($deadline)->days;
     }
 
+    /** Werdykt wydaje się raz — gdy reklamacja czeka u rzeczoznawcy. */
+    public function canReceiveVerdict(): bool
+    {
+        return $this->status === 'expert';
+    }
+
     /** Werdykt rzeczoznawcy zmienia też status (zasadna → do wydania, odrzucona → do odbioru, szewc → naprawa). */
     public function recordVerdict(string $verdict): void
     {
+        if (!$this->canReceiveVerdict()) {
+            throw new \LogicException('Reklamacja nie czeka na werdykt rzeczoznawcy.');
+        }
+
         if (!array_key_exists($verdict, self::STATUS_AFTER_VERDICT)) {
             throw new InvalidArgumentException('Nieznany werdykt: ' . $verdict);
         }
