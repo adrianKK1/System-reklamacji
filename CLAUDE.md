@@ -32,7 +32,7 @@ Trasy (definicje w `public/index.php`):
 ## Stack technologiczny
 - PHP 8.3-FPM (alpine) + Composer (tylko autoload PSR-4, bez zależności) + Xdebug (`start_with_request=trigger`).
 - Nginx — serwuje `public/`, resztę żądań kieruje do `public/index.php`.
-- PostgreSQL 17 + pgAdmin — przygotowane pod lab 7, **aplikacja jeszcze nie łączy się z bazą**.
+- PostgreSQL 17 + pgAdmin; PHP łączy się przez PDO (`pdo_pgsql`) — od labu 7 reklamacje są w tabeli `complaints`.
 - Mailpit (lab 13), Ollama w profilu `ai` (nieużywana przez kod).
 - Docker Compose; zmienne w `.env` (wzór: `.env.example`, compose ma wartości domyślne).
 - Front: czysty HTML/CSS (`public/css/style.css`, BEM, tokeny CSS, motyw ciemny/jasny) i drobny JS (`public/js/`).
@@ -48,13 +48,18 @@ public/
     partials/               # theme-init, theme-toggle, form-errors (podsumowanie błędów formularza)
     mobile/                 # widoki telefonu (/m/*, /status/*)
     error.html.php          # strona 500, not-found.html.php — strona 404
+config.php                  # stałe DB_* z getenv() (zmienne kontenera php), domyślne jak w compose
+database/                   # skrypty schematu: 01-create-complaints.sql (uruchamiane ręcznie, po kolei)
 src/
+  Database.php              # App\Database: connect() → PDO (wyjątki, FETCH_ASSOC, natywne prepared statements)
   Routing.php               # App\Routing: get()/post(), parametry {id} → int (nazwany argument $id)
   controllers/              # App\Controller: AppController (bazowy), StorePanelController (layout store), …
-  Entity/User.php           # App\Entity\User (stałe ról)
-  Repository/               # App\Repository: Fake*Repository (dane przykładowe), UserRepositoryInterface
+  models/Complaint.php      # App\Model\Complaint: dane reklamacji + reguły (numer, termin 14 dni, statusy)
+  repositories/             # App\Repository: ComplaintRepository (PDO), Fake*Repository, UserRepositoryInterface
+  Entity/User.php           # App\Entity\User (stałe ról) — do przeniesienia do models/ w labie 8
   Validator/                # App\Validator: Validator (bazowy) + walidatory formularzy
 docker/                     # Dockerfile php/nginx/db, nginx.conf, db/init/*.sql (skrypty startowe bazy)
+docs/erd.md                 # model relacyjny i diagram ERD
 docs/postman/               # kolekcje Postmana (logowanie, formularze)
 ```
 
@@ -64,6 +69,7 @@ Przepływ żądania:
 ```
 przeglądarka → Nginx → public/index.php → Routing::dispatch()
   → kontroler (akcja) → walidator (POST) / repozytorium (dane)
+  → ComplaintRepository → PDO → PostgreSQL → wiersz → model Complaint
   → AppController::render(widok, zmienne, layout) → HTML
 ```
 
@@ -71,8 +77,18 @@ przeglądarka → Nginx → public/index.php → Routing::dispatch()
 - `AppController` daje: `render()`, `renderNotFound()`, `renderServerError()`, `redirect()`,
   `postString()`, `postArray()`, `queryString()`, `isPost()`/`isGet()` oraz helpery widoków
   `e()`, `errorAttributes()`, `errorMessage()`. Widoki wykonują się w kontekście kontrolera, więc mają `$this->e()`.
-- Dane pochodzą z `FakeComplaintRepository` (tablice) i `FakeUserRepository implements UserRepositoryInterface`.
-  W labie 7–8 zostaną podmienione na repozytoria PDO (np. `PgUserRepository`) — kontrolery mają zależeć od interfejsów.
+- **Reklamacje z bazy** (`ComplaintRepository`, obiekty `Complaint`): `ComplaintController` (rejestr, przyjęcie, wydruk,
+  finalizacja) i `ExpertController` (panel, werdykt web i mobilny). Kontroler dostaje repozytorium w konstruktorze
+  (`?ComplaintRepository $complaints = null`; domyślnie składa `new ComplaintRepository((new Database())->connect())`).
+- **Nadal z `FakeComplaintRepository`** (tablice): słowniki formularzy, dane sklepu/magazynu, KPI, dashboard `/`, raporty,
+  paczki, `/m/complaints`, `/m/sms`, `/status/*`. Ich linki do `/complaints/{id}/…` używają starych id (92–105) → 404.
+  Użytkownicy: `FakeUserRepository implements UserRepositoryInterface` (lab 8: repozytorium PDO).
+- SQL tylko w `src/repositories/`; zawsze `prepare()` + `execute()` z parametrami `:nazwa` (bez konkatenacji wartości).
+  `query()` tylko dla stałych zapytań. Model nie zna PDO; mapowanie wiersz → obiekt w `mapRowToComplaint()`.
+- Statusy (`expert` → `ready`/`pickup`/`repair` → `closed`) i werdykty zmieniaj metodami modelu
+  (`recordVerdict()`, `settle()`, guardy `canReceiveVerdict()`, `canBeSettled()`), potem `update()`.
+  Dozwolone wartości są też w `CHECK` w bazie — przy nowym statusie zmień oba miejsca (nowy skrypt w `database/`).
+- `created_at` z bazy ma sekundy, pola `datetime-local` minuty — porównując, obetnij do minut (`toMinute()`).
 - Słowniki opcji formularzy (źródła, asortyment, usterki, żądania, rozliczenia, werdykty, okresy raportu)
   są w repozytorium — korzystają z nich i widok (lista opcji), i walidator (biała lista).
 
@@ -80,7 +96,7 @@ przeglądarka → Nginx → public/index.php → Routing::dispatch()
 ```
 POST → zebranie $old (postString/postArray) → $errors = (new XValidator(...))->validate($old)
   błędy  → http_response_code(422) → ten sam widok z 'old' => $old, 'errors' => $errors → return
-  sukces → (TODO lab 7: zapis) → redirect('/…?created=…', 303) → return
+  sukces → obiekt modelu → $repository->save()/update() → redirect('/…?created=…', 303) → return
 ```
 - GET renderuje formularz z `$old = []`, `$errors = []` — widok używa `$old['x'] ?? domyślna`.
 - W widoku: `<?php require __DIR__ . '/partials/form-errors.html.php'; ?>` (potrzebuje `$errorAnchors`
@@ -93,7 +109,8 @@ POST → zebranie $old (postString/postArray) → $errors = (new XValidator(...)
 ## Konwencje implementacji
 - Każdy plik PHP zaczyna się od `declare(strict_types=1);`; typy parametrów i zwracanych wartości wszędzie.
 - Klasy PascalCase, metody i zmienne camelCase; namespace zgodny z PSR-4 z `composer.json`
-  (`App\Controller\` → `src/controllers/`, `App\` → `src/`). Po dodaniu klasy: `composer dump-autoload`.
+  (`App\Controller\` → `src/controllers/`, `App\Model\` → `src/models/`, `App\Repository\` → `src/repositories/`,
+  `App\` → `src/`). Po dodaniu klasy: `composer dump-autoload`.
 - Nazwy techniczne (klasy, metody, klucze tablic, atrybuty `name`) po angielsku; teksty UI i komunikaty po polsku.
 - Kontrolery są cienkie: walidacja w `src/Validator/`, dane w repozytorium, prezentacja w widoku.
 - Każdą wartość w widoku wypisuj przez `<?= $this->e($value) ?>` (liczby: `(int)`); nigdy surowe `<?= $var ?>`.
@@ -101,7 +118,7 @@ POST → zebranie $old (postString/postArray) → $errors = (new XValidator(...)
 - CSS: używaj istniejących klas (`card`, `field`, `field__error`, `chip`, `choice-card`, `option-card`, `btn`, `alert`)
   i zmiennych (`--color-danger-text`, `--color-brand-soft` …); kontrast tekstu ≥ 4.5:1 w obu motywach; stany przez
   atrybuty ARIA (`aria-invalid`, `aria-current`), nie osobne klasy.
-- **Nie dodawaj** przed odpowiednim labem: bazy/PDO/`Database.php` (lab 7–8), sesji i ochrony tras (lab 9),
+- **Nie dodawaj** przed odpowiednim labem: sesji i ochrony tras (lab 9),
   Fetch/JSON (lab 11), CSRF i nagłówków bezpieczeństwa (lab 12), uploadu i maili (lab 13).
 - Nie dodawaj frameworków ani zależności bez zgody. Małe zmiany; nie ruszaj plików niezwiązanych z zadaniem.
 
@@ -115,6 +132,9 @@ POST → zebranie $old (postString/postArray) → $errors = (new XValidator(...)
 
 ## Uruchamianie
 - Start: `docker compose up --build -d` (działa bez `.env`), potem `docker compose ps` — `db` ma być `healthy`.
+- Schemat (tylko na pustym wolumenie): `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/01-create-complaints.sql`.
+  Lokalny `.env` usera ma inne dane niż domyślne (`docker`/`db`) — w poleceniach `psql` zawsze używaj `$POSTGRES_USER`/`$POSTGRES_DB` z kontenera.
+- Po `docker compose restart php` zrestartuj też `server` (Nginx pamięta stare IP kontenera php → 502).
 - Zależności/autoload: `docker compose exec php composer install` lub `composer dump-autoload`.
 - Ollama: `docker compose --profile ai up -d`.
 - Aplikacja: http://localhost:8080, pgAdmin: http://localhost:5050, Mailpit: http://localhost:8025.
@@ -125,6 +145,10 @@ POST → zebranie $old (postString/postArray) → $errors = (new XValidator(...)
 - Endpointy: `curl -i` lub kolekcje z `docs/postman/` — sprawdź kod odpowiedzi, `Location` po 303, treść błędów;
   po zmianie trasy sprawdź też poprawny adres i odpowiedź 404.
 - Logi: `docker compose logs php` — bez nowych ostrzeżeń i błędów.
+- Baza: `\d complaints` i `SELECT` przez `psql` (wyżej). Testy zapisu przez repozytorium rób w transakcji z `ROLLBACK`;
+  sekwencja IDENTITY się nie cofa — na pustej tabeli zresetuj `ALTER TABLE complaints ALTER COLUMN id RESTART WITH 1`.
+- Curl z Git Bash wysyła polskie znaki w cp1250 → PostgreSQL zwraca błąd UTF-8 (500). Do testów POST z polskimi znakami
+  używaj klienta wysyłającego UTF-8 (przeglądarka, Postman, Python).
 - Nie twierdź, że testy przeszły, jeśli ich nie uruchomiono. Przed zakończeniem pokaż `git diff` i podsumuj zmienione pliki.
 
 ## Bezpieczeństwo
