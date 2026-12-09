@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Database;
+use App\Model\Complaint;
+use App\Repository\ComplaintRepository;
 use App\Repository\FakeComplaintRepository;
 use App\Validator\Validator;
 use App\Validator\VerdictValidator;
@@ -11,35 +14,37 @@ use App\Validator\VerdictValidator;
 /** Panel rzeczoznawcy w magazynie Gromadzka (GROM). */
 final class ExpertController extends AppController
 {
-    /** Reklamacja pokazywana jako "pilna #1" w panelu (TODO lab 7: pierwsza z kolejki w bazie). */
-    private const CURRENT_COMPLAINT_ID = 92;
-
+    /** Słowniki, KPI i kolejka przykładowa (dane jeszcze nie z bazy). */
     private FakeComplaintRepository $repository;
 
-    public function __construct()
+    /** Reklamacje z PostgreSQL (lab 7). */
+    private ComplaintRepository $complaints;
+
+    public function __construct(?ComplaintRepository $complaints = null)
     {
         $this->repository = new FakeComplaintRepository();
+        $this->complaints = $complaints ?? new ComplaintRepository((new Database())->connect());
     }
 
+    /** Panel: pierwsza w kolejce jest najstarsza reklamacja czekająca na werdykt. */
     public function index(): void
     {
-        $current = $this->repository->find(self::CURRENT_COMPLAINT_ID);
-
-        if ($current === null) {
-            $this->renderNotFound();
-            return;
-        }
-
-        $this->renderPanel($current);
+        $this->renderPanel($this->firstInQueue());
     }
 
     /** POST /expert/{id}/verdict — werdykt z panelu (PRG). */
     public function storeVerdict(int $id): void
     {
-        $complaint = $this->repository->find($id);
+        $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
             $this->renderNotFound();
+            return;
+        }
+
+        if (!$complaint->canReceiveVerdict()) {
+            // Werdykt już wydany (np. drugi raz wysłany formularz) — wracamy do kolejki
+            $this->redirect('/expert', 303);
             return;
         }
 
@@ -60,14 +65,17 @@ final class ExpertController extends AppController
             return;
         }
 
-        // TODO lab 7: zapis werdyktu w bazie i przekazanie na listę powiadomień ALP.
+        // TODO: data decyzji i uzasadnienie — osobna tabela ekspertyz w kolejnych labach
+        $complaint->recordVerdict($old['verdict']);
+        $this->complaints->update($complaint);
+
         $this->redirect('/expert?verdict=' . $id, 303);
     }
 
     /** Widok mobilny: szybka ocena reklamacji przez rzeczoznawcę. */
     public function mobileVerdict(int $id): void
     {
-        $complaint = $this->repository->find($id);
+        $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
             $this->renderNotFound();
@@ -80,10 +88,15 @@ final class ExpertController extends AppController
     /** POST /m/expert/{id} — werdykt z telefonu (PRG). */
     public function storeMobileVerdict(int $id): void
     {
-        $complaint = $this->repository->find($id);
+        $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
             $this->renderNotFound();
+            return;
+        }
+
+        if (!$complaint->canReceiveVerdict()) {
+            $this->redirect('/m/expert/' . $id, 303);
             return;
         }
 
@@ -102,14 +115,21 @@ final class ExpertController extends AppController
             return;
         }
 
-        // TODO lab 7: zapis werdyktu w bazie.
+        $complaint->recordVerdict($old['verdict']);
+        $this->complaints->update($complaint);
+
         $this->redirect('/m/expert/' . $id . '?saved=1', 303);
     }
 
-    private function renderPanel(array $current, array $old = [], array $errors = []): void
+    private function firstInQueue(): ?Complaint
+    {
+        return $this->complaints->findByStatus('expert')[0] ?? null;
+    }
+
+    private function renderPanel(?Complaint $current, array $old = [], array $errors = []): void
     {
         $verdictId = $this->queryString('verdict');
-        $savedNumber = ctype_digit($verdictId) ? ($this->repository->find((int) $verdictId)['number'] ?? null) : null;
+        $savedNumber = ctype_digit($verdictId) ? $this->complaints->find((int) $verdictId)?->getNumber() : null;
 
         $this->render('expert', [
             'pageTitle' => ($errors !== [] ? 'Popraw błędy: ' : '') . 'Panel rzeczoznawcy',
@@ -117,6 +137,8 @@ final class ExpertController extends AppController
             'warehouse' => $this->repository->warehouse(),
             'kpis' => $this->repository->expertKpis(),
             'current' => $current,
+            'claimTypes' => $this->repository->claimTypes(),
+            'commonDamages' => $this->repository->commonDamages(),
             'verdicts' => $this->repository->verdicts(),
             'queue' => $this->repository->expertQueue(),
             'queueTotal' => 9,
@@ -127,11 +149,13 @@ final class ExpertController extends AppController
         ], 'expert');
     }
 
-    private function renderMobileVerdict(array $complaint, array $old = [], array $errors = [], bool $saved = false): void
+    private function renderMobileVerdict(Complaint $complaint, array $old = [], array $errors = [], bool $saved = false): void
     {
         $this->render('mobile/expert-verdict', [
-            'pageTitle' => ($errors !== [] ? 'Popraw błędy: ' : '') . 'Ocena rzeczoznawcy ' . $complaint['number'],
+            'pageTitle' => ($errors !== [] ? 'Popraw błędy: ' : '') . 'Ocena rzeczoznawcy ' . $complaint->getNumber(),
             'complaint' => $complaint,
+            'claimTypes' => $this->repository->claimTypes(),
+            'commonDamages' => $this->repository->commonDamages(),
             'verdicts' => $this->repository->verdicts(),
             'queueLeft' => 3,
             'today' => new \DateTimeImmutable('now', Validator::timezone()),

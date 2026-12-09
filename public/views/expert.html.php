@@ -1,6 +1,13 @@
 <?php
-$customer = $current['customer'];
-$product = $current['product'];
+/** @var ?\App\Model\Complaint $current najstarsza reklamacja ze statusem "expert" (null = pusta kolejka) */
+// Usterki z listy (klucze → etykiety) + opis własny klienta
+$damageTexts = [];
+if ($current !== null) {
+    $damageTexts = array_map(static fn (string $key): string => $commonDamages[$key] ?? $key, $current->getDamages());
+    if ($current->getDescription() !== null) {
+        $damageTexts[] = $current->getDescription();
+    }
+}
 // Dodatkowa klasa karty wyniku (prezentacja, więc mapowanie zostaje w widoku)
 $verdictModifiers = ['rejected' => ' choice-card--danger'];
 
@@ -54,14 +61,17 @@ $errorFallbackAnchor = 'decision-heading';
                 <p class="tag tag--danger tag--multiline" role="alert">2 zgłoszenia wymagają decyzji przed godz. 12:00</p>
             </header>
 
+            <?php if ($current === null): ?>
+                <p class="notice" role="status">Brak reklamacji oczekujących na ocenę — kolejka jest pusta.</p>
+            <?php else: ?>
             <article class="case" aria-labelledby="current-complaint">
                 <header class="case__header">
-                    <h3 class="case__number" id="current-complaint">Protokół: <?= $this->e($current['number']) ?></h3>
+                    <h3 class="case__number" id="current-complaint">Protokół: <?= $this->e($current->getNumber()) ?></h3>
                     <p class="label">Salon R-GOL Kraków (Aleja Pokoju 44)</p>
                     <p class="case__deadline">
                         <span class="tag tag--danger">
                             Termin UOKiK:
-                            <time datetime="<?= $current['deadline']->format('Y-m-d') ?>"><?= $current['deadline']->format('d.m.Y') ?></time>
+                            <time datetime="<?= $current->getDeadline()->format('Y-m-d') ?>"><?= $current->getDeadline()->format('d.m.Y') ?></time>
                         </span>
                         <span class="label">Kolejka: pilna #1</span>
                     </p>
@@ -73,40 +83,40 @@ $errorFallbackAnchor = 'decision-heading';
                         <dl class="summary-card__facts">
                             <div class="summary-card__fact summary-card__fact--wide">
                                 <dt>Model obuwia</dt>
-                                <dd class="case__model"><?= $this->e($product['name']) ?></dd>
+                                <dd class="case__model"><?= $this->e($current->getProductName() ?? 'Produkt bez nazwy') ?></dd>
                             </div>
                             <div class="summary-card__fact">
                                 <dt>Rozmiar</dt>
-                                <dd><?= $this->e($product['size']) ?></dd>
+                                <dd><?= $this->e($current->getSize() ?? '—') ?></dd>
                             </div>
                             <div class="summary-card__fact">
                                 <dt>SKU</dt>
-                                <dd><?= $this->e($product['code']) ?></dd>
+                                <dd><?= $this->e($current->getManufacturerCode()) ?></dd>
                             </div>
                             <div class="summary-card__fact">
                                 <dt>Cena</dt>
-                                <dd><?= number_format($product['price'], 2, ',', ' ') ?> PLN</dd>
+                                <dd><?= number_format((float) $current->getPrice(), 2, ',', ' ') ?> PLN</dd>
                             </div>
                             <div class="summary-card__fact">
                                 <dt>Zgłaszający</dt>
-                                <dd><?= $this->e($customer['name']) ?> <small><?= $this->e($customer['phone']) ?></small></dd>
+                                <dd><?= $this->e($current->getCustomerName()) ?> <small><?= $this->e($current->getCustomerPhone()) ?></small></dd>
                             </div>
                             <div class="summary-card__fact">
                                 <dt>Przyjęto w salonie ALP</dt>
-                                <dd><time datetime="<?= $current['receivedAt']->format('Y-m-d\TH:i') ?>"><?= $current['receivedAt']->format('d.m.Y, H:i') ?></time></dd>
+                                <dd><time datetime="<?= $current->getCreatedAt()->format('Y-m-d\TH:i') ?>"><?= $current->getCreatedAt()->format('d.m.Y, H:i') ?></time></dd>
                             </div>
                             <div class="summary-card__fact">
                                 <dt>Data i dowód zakupu</dt>
-                                <dd><?= (new DateTimeImmutable($product['purchaseDate']))->format('d.m.Y') ?> <small><?= $this->e($product['receipt']) ?></small></dd>
+                                <dd><?= $current->getPurchaseDate()->format('d.m.Y') ?> <small><?= $this->e($current->getReceiptNumber()) ?></small></dd>
                             </div>
                             <div class="summary-card__fact summary-card__fact--wide">
                                 <dt>Żądanie klienta</dt>
-                                <dd><?= $this->e($current['claimType']) ?></dd>
+                                <dd><?= $this->e($claimTypes[$current->getClaimType()] ?? $current->getClaimType()) ?></dd>
                             </div>
                         </dl>
 
                         <h5 class="subheading">Opis uszkodzenia zgłoszony przez klienta w sklepie</h5>
-                        <blockquote class="quote"><p><?= $this->e($current['damage']) ?></p></blockquote>
+                        <blockquote class="quote"><p><?= $this->e(implode('. ', $damageTexts)) ?></p></blockquote>
 
                         <h5 class="subheading">Zdjęcia wady z salonu (3 załączniki)</h5>
                         <!-- TODO: miniatury zdjęć wczytywane z bazy (public/uploads) -->
@@ -120,7 +130,7 @@ $errorFallbackAnchor = 'decision-heading';
                     <section class="panel case__decision" aria-labelledby="decision-heading">
                         <h4 class="section-title" id="decision-heading">Decyzja i protokół rzeczoznawcy (GROM) <small class="label">Wymóg formalny art. 7a</small></h4>
 
-                        <form class="decision-form" action="/expert/<?= (int) $current['id'] ?>/verdict" method="post">
+                        <form class="decision-form" action="/expert/<?= (int) $current->getId() ?>/verdict" method="post">
                             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
                             <fieldset>
@@ -181,13 +191,14 @@ $errorFallbackAnchor = 'decision-heading';
 
                             <div class="decision-form__actions">
                                 <button class="btn btn--primary btn--lg" type="submit">Zapisz ocenę i przekaż na listę powiadomień sklepu ALP</button>
-                                <a class="btn btn--secondary" href="/complaints/<?= (int) $current['id'] ?>/print">Wydrukuj orzeczenie rzeczoznawcy (PDF/A4)</a>
+                                <a class="btn btn--secondary" href="/complaints/<?= (int) $current->getId() ?>/print">Wydrukuj orzeczenie rzeczoznawcy (PDF/A4)</a>
                                 <a class="btn btn--ghost" href="/expert?next=1">Następne z kolejki pilnej (1/2)</a>
                             </div>
                         </form>
                     </section>
                 </div>
             </article>
+            <?php endif; ?>
         </section>
 
         <section class="card register" aria-labelledby="queue-heading">

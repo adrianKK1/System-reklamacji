@@ -4,21 +4,36 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Database;
+use App\Model\Complaint;
+use App\Repository\ComplaintRepository;
 use App\Validator\ComplaintValidator;
 use App\Validator\SettlementValidator;
 use App\Validator\Validator;
 
 final class ComplaintController extends StorePanelController
 {
-    private const CONSIDERATION_DAYS = 14;
     private const DEFAULT_PER_PAGE = 25;
     private const MAX_QUERY_LENGTH = 100;
+
+    /** Reklamacje z PostgreSQL (lab 7). Słowniki i dane sklepu nadal z $this->repository (Fake). */
+    private ComplaintRepository $complaints;
+
+    /**
+     * Repozytorium można przekazać z zewnątrz (np. w teście). Router tworzy kontroler bez argumentów,
+     * więc wtedy składamy je tutaj: Database → PDO → ComplaintRepository.
+     */
+    public function __construct(?ComplaintRepository $complaints = null)
+    {
+        parent::__construct();
+        $this->complaints = $complaints ?? new ComplaintRepository((new Database())->connect());
+    }
 
     /** Rejestr reklamacji z filtrami (ALP / GROM). */
     public function index(): void
     {
         $filters = $this->readListFilters();
-        $allComplaints = $this->repository->complaints();
+        $allComplaints = $this->complaints->findAll();
         $complaints = $this->applyListFilters($allComplaints, $filters);
 
         $this->renderStore('complaints', [
@@ -31,9 +46,11 @@ final class ComplaintController extends StorePanelController
             'perPageOptions' => $this->repository->perPageOptions(),
             'summary' => $this->repository->listSummary(),
             'filters' => $this->repository->listFilters(),
-            'complaints' => array_slice($complaints, 0, $filters['per_page'], true),
+            'complaints' => array_slice($complaints, 0, $filters['per_page']),
             'matchedCount' => count($complaints),
-            'totalCount' => 18,
+            'totalCount' => count($allComplaints),
+            'sources' => $this->repository->complaintSources(),
+            'now' => new \DateTimeImmutable('now', Validator::timezone()),
             'createdNumber' => $this->createdNumber(),
             'finalizedNumber' => $this->finalizedNumber(),
         ], $filters['source']);
@@ -91,24 +108,31 @@ final class ComplaintController extends StorePanelController
             return;
         }
 
-        // TODO lab 7: zapis reklamacji w PostgreSQL (INSERT … RETURNING id).
+        // Numer protokołu z formularza był tylko podglądem — prawdziwy wynika z id nadanego przez bazę
+        $complaint = $this->complaintFromForm($old);
+        $this->complaints->save($complaint);
+
         if ($old['print_protocol'] === '1') {
-            // TODO lab 7: ID nowo zapisanej reklamacji zamiast pierwszej z danych przykładowych.
-            $id = (int) array_key_first($this->repository->complaints());
-            $this->redirect('/complaints/' . $id . '/print', 303);
+            $this->redirect('/complaints/' . $complaint->getId() . '/print', 303);
             return;
         }
 
-        $this->redirect('/complaints?created=' . urlencode($old['protocol_number']), 303);
+        $this->redirect('/complaints?created=' . urlencode((string) $complaint->getNumber()), 303);
     }
 
     /** GET /complaints/{id}/finalize — finalizacja: wydanie towaru / rozliczenie z klientem. */
     public function finalize(int $id): void
     {
-        $complaint = $this->repository->find($id);
+        $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
             $this->renderNotFound();
+            return;
+        }
+
+        if (!$complaint->canBeSettled()) {
+            // Brak werdyktu albo już rozliczona — nie ma czego finalizować
+            $this->redirect('/complaints', 303);
             return;
         }
 
@@ -118,10 +142,15 @@ final class ComplaintController extends StorePanelController
     /** POST /complaints/{id}/finalize — zapis rozliczenia (PRG). */
     public function settle(int $id): void
     {
-        $complaint = $this->repository->find($id);
+        $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
             $this->renderNotFound();
+            return;
+        }
+
+        if (!$complaint->canBeSettled()) {
+            $this->redirect('/complaints', 303);
             return;
         }
 
@@ -135,7 +164,9 @@ final class ComplaintController extends StorePanelController
         $validator = new SettlementValidator(
             array_keys($this->repository->settlementOptions()),
             $this->repository->employees(),
-            $complaint['receivedAt'],
+            // Pole datetime-local ma dokładność do minuty, a created_at z bazy ma sekundy —
+            // bez obcięcia rozliczenie w tej samej minucie co przyjęcie byłoby "wcześniejsze"
+            self::toMinute($complaint->getCreatedAt() ?? new \DateTimeImmutable('now', Validator::timezone())),
         );
         $errors = $validator->validate($old);
 
@@ -145,14 +176,16 @@ final class ComplaintController extends StorePanelController
             return;
         }
 
-        // TODO lab 7: zapis rozliczenia i zmiana statusu reklamacji w bazie.
+        $complaint->settle($old['settlement']);
+        $this->complaints->update($complaint);
+
         $this->redirect('/complaints?finalized=' . $id, 303);
     }
 
     /** Podgląd formularza A4 do wydruku. */
     public function print(int $id): void
     {
-        $complaint = $this->repository->find($id);
+        $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
             $this->renderNotFound();
@@ -160,10 +193,11 @@ final class ComplaintController extends StorePanelController
         }
 
         $this->render('complaint-print', [
-            'pageTitle' => 'Wydruk zgłoszenia ' . $complaint['number'],
+            'pageTitle' => 'Wydruk zgłoszenia ' . $complaint->getNumber(),
             'complaint' => $complaint,
             'store' => $this->repository->store(),
-            'claimOptions' => ['Naprawa', 'Wymiana na nowy', 'Zwrot gotówki', 'Obniżenie ceny'],
+            'claimTypes' => $this->repository->claimTypes(),
+            'commonDamages' => $this->repository->commonDamages(),
         ], 'base');
     }
 
@@ -185,14 +219,15 @@ final class ComplaintController extends StorePanelController
     {
         $receivedAt = new \DateTimeImmutable('now', Validator::timezone());
         $store = $this->repository->store();
-        $nextId = 106; // TODO lab 7: kolejny numer z bazy danych
+        // Podgląd numeru; ostateczny nada baza przy zapisie
+        $nextId = $this->complaints->nextId();
 
         $this->renderStore('complaint-form', [
             'pageTitle' => ($errors !== [] ? 'Popraw błędy: ' : '') . 'Nowe zgłoszenie reklamacyjne',
-            'protocolNumber' => sprintf('%s/%s/%d', $store['prefix'], $receivedAt->format('Y'), $nextId),
+            'protocolNumber' => sprintf('%s/%s/%03d', $store['prefix'], $receivedAt->format('Y'), $nextId),
             'receivedAt' => $receivedAt,
-            'deadline' => $receivedAt->modify('+' . self::CONSIDERATION_DAYS . ' days'),
-            'considerationDays' => self::CONSIDERATION_DAYS,
+            'deadline' => $receivedAt->modify('+' . Complaint::CONSIDERATION_DAYS . ' days'),
+            'considerationDays' => Complaint::CONSIDERATION_DAYS,
             'sources' => $this->repository->complaintSources(),
             'assortments' => $this->repository->assortments(),
             'commonDamages' => $this->repository->commonDamages(),
@@ -203,10 +238,56 @@ final class ComplaintController extends StorePanelController
         ], 'new');
     }
 
-    private function renderFinalizeForm(array $complaint, array $old = [], array $errors = []): void
+    /**
+     * Zwalidowane dane formularza → nowy obiekt Complaint (bez id — nada go baza).
+     *
+     * @param array<string, string|string[]> $old
+     */
+    private function complaintFromForm(array $old): Complaint
+    {
+        $purchaseDate = Validator::parseDate($old['purchase_date']);
+        if ($purchaseDate === null) {
+            throw new \LogicException('Data zakupu powinna być już zwalidowana.');
+        }
+
+        return new Complaint(
+            id: null,
+            source: $old['source'],
+            customerName: $old['customer_name'],
+            customerPhone: $old['customer_phone'],
+            customerEmail: $old['customer_email'],
+            customerAddress: self::nullIfEmpty($old['customer_address']),
+            bankAccount: self::nullIfEmpty($old['bank_account']),
+            productName: self::nullIfEmpty($old['product_name']),
+            manufacturer: self::nullIfEmpty($old['manufacturer']),
+            manufacturerCode: $old['manufacturer_code'],
+            optimaCode: self::nullIfEmpty($old['optima_code']),
+            size: self::nullIfEmpty($old['size']),
+            assortment: $old['assortment'],
+            price: str_replace(',', '.', $old['price']),
+            receiptNumber: $old['receipt_number'],
+            purchaseDate: $purchaseDate,
+            damages: array_values($old['damages']),
+            description: self::nullIfEmpty($old['description']),
+            claimType: $old['claim_type'],
+            employee: $old['employee'] === 'other' ? $old['employee_other'] : $old['employee'],
+        );
+    }
+
+    private static function nullIfEmpty(string $value): ?string
+    {
+        return $value === '' ? null : $value;
+    }
+
+    private static function toMinute(\DateTimeImmutable $date): \DateTimeImmutable
+    {
+        return $date->setTime((int) $date->format('H'), (int) $date->format('i'));
+    }
+
+    private function renderFinalizeForm(Complaint $complaint, array $old = [], array $errors = []): void
     {
         $this->renderStore('complaint-finalize', [
-            'pageTitle' => ($errors !== [] ? 'Popraw błędy: ' : '') . 'Finalizacja reklamacji ' . $complaint['number'],
+            'pageTitle' => ($errors !== [] ? 'Popraw błędy: ' : '') . 'Finalizacja reklamacji ' . $complaint->getNumber(),
             'complaint' => $complaint,
             'settlementOptions' => $this->repository->settlementOptions(),
             'employees' => $this->repository->employees(),
@@ -268,7 +349,10 @@ final class ComplaintController extends StorePanelController
     }
 
     /**
-     * Proste filtrowanie danych przykładowych (w labie 7–8 zastąpi je zapytanie SQL z WHERE).
+     * Filtrowanie listy w PHP (TODO lab 8: zapytanie SQL z WHERE w repozytorium).
+     *
+     * @param list<Complaint> $complaints
+     * @return list<Complaint>
      */
     private function applyListFilters(array $complaints, array $filters): array
     {
@@ -277,8 +361,8 @@ final class ComplaintController extends StorePanelController
         $isPhoneQuery = preg_match('~^[\d\s+\-]{3,}$~', $q) === 1;
         $qDigits = preg_replace('~\D~', '', $q) ?? '';
 
-        return array_filter($complaints, static function (array $complaint) use ($filters, $q, $isPhoneQuery, $qDigits): bool {
-            $receivedDate = $complaint['receivedAt']->format(Validator::DATE_FORMAT);
+        return array_values(array_filter($complaints, static function (Complaint $complaint) use ($filters, $q, $isPhoneQuery, $qDigits): bool {
+            $receivedDate = $complaint->getCreatedAt()?->format(Validator::DATE_FORMAT) ?? '';
 
             if ($filters['from'] !== '' && $receivedDate < $filters['from']) {
                 return false;
@@ -292,12 +376,12 @@ final class ComplaintController extends StorePanelController
                 return true;
             }
 
-            $phoneDigits = preg_replace('~\D~', '', $complaint['customer']['phone']) ?? '';
+            $phoneDigits = preg_replace('~\D~', '', $complaint->getCustomerPhone()) ?? '';
 
-            return str_contains(mb_strtolower($complaint['number'], 'UTF-8'), $q)
-                || str_contains(mb_strtolower($complaint['customer']['name'], 'UTF-8'), $q)
+            return str_contains(mb_strtolower((string) $complaint->getNumber(), 'UTF-8'), $q)
+                || str_contains(mb_strtolower($complaint->getCustomerName(), 'UTF-8'), $q)
                 || ($isPhoneQuery && $qDigits !== '' && str_contains($phoneDigits, $qDigits));
-        });
+        }));
     }
 
     /** Numer protokołu z ?created=… (po udanym POST /complaints); zły format → null. */
@@ -317,6 +401,6 @@ final class ComplaintController extends StorePanelController
             return null;
         }
 
-        return $this->repository->find((int) $id)['number'] ?? null;
+        return $this->complaints->find((int) $id)?->getNumber();
     }
 }

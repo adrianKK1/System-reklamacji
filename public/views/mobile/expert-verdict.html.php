@@ -1,6 +1,16 @@
 <?php
-$product = $complaint['product'];
-$urgent = $complaint['daysLeft'] <= 1;
+/** @var \App\Model\Complaint $complaint */
+$daysLeft = $complaint->getDaysLeft($today);
+$urgent = $daysLeft <= 1;
+// Usterki z listy (klucze → etykiety) + opis własny klienta
+$damageTexts = [];
+if ($complaint !== null) {
+    $damageTexts = array_map(static fn (string $key): string => $commonDamages[$key] ?? $key, $complaint->getDamages());
+    if ($complaint->getDescription() !== null) {
+        $damageTexts[] = $complaint->getDescription();
+    }
+}
+
 // Dodatkowa klasa karty wyniku (prezentacja, więc mapowanie zostaje w widoku)
 $verdictModifiers = ['rejected' => ' option-card--danger'];
 
@@ -28,45 +38,47 @@ $errorFallbackAnchor = 'verdict-claim';
                 <h1>Decyzja rzeczoznawcy</h1>
             </div>
             <div class="m-header__actions">
-                <a class="btn btn--ghost btn--sm" href="/m/expert/<?= (int) $complaint['id'] ?>?scan=1">Skanuj kod (Zebra)</a>
+                <a class="btn btn--ghost btn--sm" href="/m/expert/<?= (int) $complaint->getId() ?>?scan=1">Skanuj kod (Zebra)</a>
                 <a class="topbar__link topbar__link--account" href="/login">Moje konto</a>
             </div>
         </header>
 
         <main class="m-main">
             <?php if ($saved): ?>
-                <p class="alert alert--success" role="status">Zapisano ocenę reklamacji <?= $this->e($complaint['number']) ?>.</p>
+                <p class="alert alert--success" role="status">Zapisano ocenę reklamacji <?= $this->e($complaint->getNumber()) ?>.</p>
+            <?php elseif (!$complaint->canReceiveVerdict()): ?>
+                <p class="notice" role="status">Ta reklamacja ma już werdykt: <?= $this->e($complaint->getVerdictLabel()) ?> (<?= $this->e($complaint->getStatusLabel()) ?>).</p>
             <?php endif; ?>
 
             <p class="m-sla" role="alert">
                 SLA reklamacji:
-                <span class="tag<?= $urgent ? ' tag--danger' : '' ?>"><?= $urgent ? 'Pilne: kończy się jutro!' : 'Pozostało ' . (int) $complaint['daysLeft'] . ' dni' ?></span>
+                <span class="tag<?= $urgent ? ' tag--danger' : '' ?>"><?= $urgent ? 'Pilne: kończy się jutro!' : 'Pozostało ' . (int) $daysLeft . ' dni' ?></span>
             </p>
 
             <article class="m-card" aria-labelledby="verdict-claim">
                 <header class="m-card__head">
-                    <h2 class="m-card__title" id="verdict-claim"><?= $this->e($complaint['number']) ?> <small class="label label--brand">Kraków GROM</small></h2>
-                    <p class="label">Termin: <time datetime="<?= $complaint['deadline']->format('Y-m-d') ?>"><?= $complaint['deadline']->format('d.m.Y') ?></time></p>
+                    <h2 class="m-card__title" id="verdict-claim"><?= $this->e($complaint->getNumber()) ?> <small class="label label--brand">Kraków GROM</small></h2>
+                    <p class="label">Termin: <time datetime="<?= $complaint->getDeadline()->format('Y-m-d') ?>"><?= $complaint->getDeadline()->format('d.m.Y') ?></time></p>
                 </header>
 
                 <div class="m-row m-row--block">
-                    <h3 class="m-card__product"><?= $this->e($product['name']) ?></h3>
-                    <p class="m-card__meta">Rozmiar <?= $this->e($product['size']) ?> | SKU: <?= $this->e($product['code']) ?></p>
+                    <h3 class="m-card__product"><?= $this->e($complaint->getProductName() ?? 'Produkt bez nazwy') ?></h3>
+                    <p class="m-card__meta">Rozmiar <?= $this->e($complaint->getSize() ?? '—') ?> | SKU: <?= $this->e($complaint->getManufacturerCode()) ?></p>
                     <p class="m-card__meta">
-                        <?= (new DateTimeImmutable($product['purchaseDate']))->format('d.m.Y') ?>
-                        (<?= number_format($product['price'], 2, ',', ' ') ?> zł) • <strong><?= $this->e($complaint['claimType']) ?></strong>
+                        <?= $complaint->getPurchaseDate()->format('d.m.Y') ?>
+                        (<?= number_format((float) $complaint->getPrice(), 2, ',', ' ') ?> zł) • <strong><?= $this->e($claimTypes[$complaint->getClaimType()] ?? $complaint->getClaimType()) ?></strong>
                     </p>
                 </div>
 
                 <section class="m-row m-row--block" aria-labelledby="reported-damage">
                     <h3 class="subheading" id="reported-damage">⚠ Zgłoszona usterka</h3>
-                    <p><?= $this->e($complaint['damage']) ?></p>
+                    <p><?= $this->e(implode('. ', $damageTexts)) ?></p>
                     <p class="m-card__meta">Załączone zdjęcia: <a href="#photos">3 zdjęcia</a></p>
                     <!-- TODO: miniatury zdjęć -->
                 </section>
             </article>
 
-            <form class="m-card m-form" action="/m/expert/<?= (int) $complaint['id'] ?>" method="post">
+            <form class="m-card m-form" action="/m/expert/<?= (int) $complaint->getId() ?>" method="post">
                 <?php require __DIR__ . '/../partials/form-errors.html.php'; ?>
 
                 <fieldset class="option-group">

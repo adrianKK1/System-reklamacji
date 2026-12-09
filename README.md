@@ -42,7 +42,7 @@ Celem tego projektu jest utworzenie systemu obsługi reklamacji, który ma zosta
 |---|---|
 | Backend | PHP 8.3 (bez frameworka, autoload PSR-4 przez Composer), Xdebug |
 | Serwer HTTP | Nginx |
-| Baza danych | PostgreSQL 17 (przygotowana pod lab 7, aplikacja jeszcze z niej nie korzysta) |
+| Baza danych | PostgreSQL 17, PDO (`pdo_pgsql`, natywne prepared statements) |
 | Narzędzia | pgAdmin (http://localhost:5050), Mailpit (http://localhost:8025) |
 | AI (opcjonalnie) | Ollama — profil `ai` |
 | Konteneryzacja | Docker Compose |
@@ -56,6 +56,9 @@ cp .env.example .env        # opcjonalnie — bez .env compose użyje tych samyc
 docker compose up --build -d
 docker compose exec php composer install
 docker compose ps           # usługa db powinna mieć status "healthy"
+
+# tylko przy pierwszym uruchomieniu (pusty wolumen pg-data) — tabela reklamacji:
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/01-create-complaints.sql
 ```
 
 Aplikacja: http://localhost:8080
@@ -71,6 +74,50 @@ Xdebug jest zainstalowany w obrazie `php` w trybie `debug` z `start_with_request
 gdy żądanie ma ciasteczko lub parametr `XDEBUG_TRIGGER` (np. rozszerzenie przeglądarki „Xdebug helper”).
 IDE nasłuchuje na porcie `9003`; mapowanie ścieżek: katalog projektu → `/app`.
 
+## Baza danych (PostgreSQL)
+
+Reklamacje są zapisywane w tabeli `complaints`. Model danych i diagram ERD: [docs/erd.md](docs/erd.md),
+skrypt tworzący tabelę: [database/01-create-complaints.sql](database/01-create-complaints.sql).
+
+```text
+przeglądarka → public/index.php → Routing → ComplaintController / ExpertController
+  → ComplaintRepository (SQL) → PDO → PostgreSQL
+  → wiersz (tablica) → model Complaint → kontroler → widok
+```
+
+| Element | Plik | Odpowiedzialność |
+|---|---|---|
+| Konfiguracja | `config.php` | stałe `DB_*` ze zmiennych środowiskowych kontenera (domyślne wartości z compose) |
+| Połączenie | `src/Database.php` | `connect()` → PDO (`ERRMODE_EXCEPTION`, `FETCH_ASSOC`, `EMULATE_PREPARES = false`); błąd → ogólny `RuntimeException`, szczegóły tylko w logu |
+| Model | `src/models/Complaint.php` | dane reklamacji, numer protokołu `ALP/2026/001` (z id), termin 14 dni, przejścia statusów |
+| Repozytorium | `src/repositories/ComplaintRepository.php` | cały SQL: `findAll`, `find`, `findByStatus`, `nextId`, `save` (`INSERT … RETURNING`), `update`, `delete` |
+
+Przebieg reklamacji (kolumna `status`, pilnowana przez `CHECK` w bazie):
+
+```text
+POST /complaints → expert ──werdykt (POST /expert/{id}/verdict lub /m/expert/{id})──┬→ ready  (zasadna)
+                                                                                     ├→ pickup (odrzucona)
+                                                                                     └→ repair (szewc)
+ready / pickup / repair ──POST /complaints/{id}/finalize──→ closed
+```
+
+Na bazie działają: przyjęcie reklamacji, rejestr `/complaints`, wydruk, finalizacja i werdykt rzeczoznawcy.
+Pozostałe ekrany (dashboard, raporty, paczki, widoki mobilne poza `/m/expert/{id}`, status klienta) oraz słowniki
+formularzy nadal korzystają z `FakeComplaintRepository` — zostaną przeniesione w kolejnych labach.
+
+Przydatne polecenia (dane logowania biorą się ze zmiennych kontenera, więc działają z każdym `.env`):
+
+```bash
+# struktura tabeli i dane
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\d complaints"'
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, customer_name, status, verdict FROM complaints ORDER BY id"'
+# niedozwolony status jest odrzucany przez bazę (complaints_status_check)
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE complaints SET status = '"'"'lost'"'"' WHERE id = 1"'
+```
+
+Uwaga: po `docker compose restart php` zrestartuj też `server` (albo użyj `docker compose up -d`) — Nginx
+zapamiętuje adres IP kontenera `php` przy starcie i bez tego zwraca `502 Bad Gateway`.
+
 ## Formularze i walidacja
 
 Każdy formularz wysyłany metodą POST działa według wzorca **Post/Redirect/Get**:
@@ -81,16 +128,16 @@ Każdy formularz wysyłany metodą POST działa według wzorca **Post/Redirect/G
 3. **Błędy** → `422` i ten sam formularz z podsumowaniem błędów (`role="alert"`), komunikatami przy polach
    (`aria-invalid`, `aria-describedby`) i przywróconymi wartościami.
 4. **Sukces** → przekierowanie `303 See Other` i baner `role="status"` na stronie docelowej
-   (odświeżenie strony nie wysyła formularza ponownie). Zapis do bazy dojdzie w labie 7.
+   (odświeżenie strony nie wysyła formularza ponownie). Przyjęcie reklamacji, werdykt i finalizacja zapisują dane w PostgreSQL.
 
 Walidacja po stronie serwera działa także przy wyłączonym JavaScripcie; atrybuty HTML (`required`, `pattern`) są tylko wygodą.
 
 | Endpoint | Walidator | Sukces | Błąd |
 |---|---|---|---|
 | `POST /complaints` | `ComplaintValidator` | `303` → `/complaints?created=…` lub `/complaints/{id}/print` | `422` |
-| `POST /complaints/{id}/finalize` | `SettlementValidator` | `303` → `/complaints?finalized={id}` | `422`, `404` |
-| `POST /expert/{id}/verdict` | `VerdictValidator` | `303` → `/expert?verdict={id}` | `422`, `404` |
-| `POST /m/expert/{id}` | `VerdictValidator` (wersja mobilna) | `303` → `/m/expert/{id}?saved=1` | `422`, `404` |
+| `POST /complaints/{id}/finalize` | `SettlementValidator` | `303` → `/complaints?finalized={id}` | `422`, `404`; bez werdyktu / już zakończona → `303` → `/complaints` |
+| `POST /expert/{id}/verdict` | `VerdictValidator` | `303` → `/expert?verdict={id}` | `422`, `404`; werdykt już wydany → `303` → `/expert` |
+| `POST /m/expert/{id}` | `VerdictValidator` (wersja mobilna) | `303` → `/m/expert/{id}?saved=1` | `422`, `404`; werdykt już wydany → `303` → `/m/expert/{id}` |
 | `POST /shipments` | `ShipmentValidator` | `303` → `/shipments?created=1` | `422` |
 | `POST /m/sms` | `TaskNumberValidator` | `303` → `/m/sms?tab=sent&marked=…` | `400` |
 | `POST /complaints/notify` | `TaskNumberValidator` | `303` → `/?notified=…` | `400` |
@@ -141,11 +188,16 @@ Konta demo: `store` / `sklep123`, `expert` / `grom123`, `admin` / `admin123`.
 | `src/Routing.php` | Router (`App\Routing`) |
 | `src/controllers/` | Kontrolery (`App\Controller`) |
 | `src/Entity/` | Encje (`App\Entity`), np. `User` |
-| `src/Repository/` | Dostęp do danych (`App\Repository`) – na razie dane przykładowe |
+| `src/models/` | Modele danych (`App\Model`), np. `Complaint` — bez SQL i PDO |
+| `src/repositories/` | Dostęp do danych (`App\Repository`): repozytoria PDO i dane przykładowe `Fake*` |
 | `src/Validator/` | Walidatory formularzy (`App\Validator`) |
 | `public/views/partials/` | Wspólne fragmenty widoków (motyw, podsumowanie błędów formularza) |
 | `docs/postman/` | Kolekcje Postmana do testów endpointów |
-| `docker/` | Pliki Dockerfile i konfiguracja Nginx / PostgreSQL (`docker/db/init/` — skrypty SQL) |
+| `config.php` | Konfiguracja połączenia z bazą (stałe `DB_*` ze zmiennych środowiskowych) |
+| `src/Database.php` | Połączenie PDO z PostgreSQL (`App\Database`) |
+| `database/` | Skrypty SQL schematu bazy, uruchamiane ręcznie w kolejności numerów |
+| `docs/erd.md` | Model relacyjny i diagram ERD |
+| `docker/` | Pliki Dockerfile i konfiguracja Nginx / PostgreSQL |
 | `.env.example` | Wzór pliku `.env` ze wszystkimi zmiennymi |
 
 ## Zasady developmentu

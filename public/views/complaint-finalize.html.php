@@ -1,8 +1,8 @@
 <?php
-$product = $complaint['product'];
+/** @var \App\Model\Complaint $complaint */
 // Kolor tagu decyzji rzeczoznawcy (prezentacja, więc mapowanie zostaje w widoku)
 $verdictTones = ['accepted' => 'success', 'rejected' => 'danger'];
-$verdictTone = $verdictTones[$complaint['verdict'] ?? ''] ?? null;
+$verdictTone = $verdictTones[$complaint->getVerdict() ?? ''] ?? null;
 
 // Pierwsze wejście (GET): puste tablice → wartości domyślne
 $errors ??= [];
@@ -25,31 +25,31 @@ $errorFallbackAnchor = 'finalize-heading';
                     <span class="label label--brand">Punkt: <?= $this->e($store['name']) ?> (<?= $this->e($store['code']) ?>)</span>
                     <?= $this->e($store['city'] . ' ' . $store['street']) ?>
                 </p>
-                <h1 class="modal__title" id="finalize-heading">Finalizacja reklamacji <span class="page-title__accent">Protokół: <?= $this->e($complaint['number']) ?></span></h1>
+                <h1 class="modal__title" id="finalize-heading">Finalizacja reklamacji <span class="page-title__accent">Protokół: <?= $this->e($complaint->getNumber()) ?></span></h1>
                 <a class="modal__close" href="/complaints" aria-label="Zamknij">×</a>
             </header>
 
-            <form class="modal__form" action="/complaints/<?= (int) $complaint['id'] ?>/finalize" method="post">
+            <form class="modal__form" action="/complaints/<?= (int) $complaint->getId() ?>/finalize" method="post">
                 <div class="modal__body">
                     <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
                     <article class="summary-card" aria-label="Podsumowanie reklamacji">
-                        <h2 class="summary-card__title"><?= $this->e($product['name']) ?></h2>
-                        <p class="summary-card__code">Kod Optima: <?= $this->e($product['optimaCode']) ?> (rozmiar <?= $this->e($product['size']) ?>)</p>
+                        <h2 class="summary-card__title"><?= $this->e($complaint->getProductName() ?? 'Produkt bez nazwy') ?></h2>
+                        <p class="summary-card__code">Kod Optima: <?= $this->e($complaint->getOptimaCode() ?? '—') ?> (rozmiar <?= $this->e($complaint->getSize() ?? '—') ?>)</p>
                         <dl class="summary-card__facts">
                             <div class="summary-card__fact summary-card__fact--price">
                                 <dt>Cena zakupu (Optima)</dt>
-                                <dd><data value="<?= $this->e($product['price']) ?>"><?= number_format($product['price'], 2, ',', ' ') ?> PLN</data></dd>
+                                <dd><data value="<?= $this->e($complaint->getPrice()) ?>"><?= number_format((float) $complaint->getPrice(), 2, ',', ' ') ?> PLN</data></dd>
                             </div>
 
                             <div class="summary-card__fact">
                                 <dt>Klient</dt>
-                                <dd><?= $this->e($complaint['customer']['name']) ?> <small>tel. <?= $this->e($complaint['customer']['phone']) ?></small></dd>
+                                <dd><?= $this->e($complaint->getCustomerName()) ?> <small>tel. <?= $this->e($complaint->getCustomerPhone()) ?></small></dd>
                             </div>
 
                             <div class="summary-card__fact">
                                 <dt>Decyzja rzeczoznawcy</dt>
-                                <dd><span class="tag<?= $verdictTone !== null ? ' tag--' . $verdictTone : '' ?>"><?= $this->e($complaint['verdictLabel']) ?></span></dd>
+                                <dd><span class="tag<?= $verdictTone !== null ? ' tag--' . $verdictTone : '' ?>"><?= $this->e($complaint->getVerdictLabel()) ?></span></dd>
                             </div>
                         </dl>
                     </article>
