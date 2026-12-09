@@ -262,9 +262,19 @@ final class Complaint
         $this->status = self::STATUS_AFTER_VERDICT[$verdict];
     }
 
+    /** Rozliczyć i wydać towar można dopiero po werdykcie i tylko raz. */
+    public function canBeSettled(): bool
+    {
+        return $this->verdict !== null && $this->status !== 'closed';
+    }
+
     /** Wydanie towaru i rozliczenie z klientem kończy reklamację. */
     public function settle(string $settlement): void
     {
+        if (!$this->canBeSettled()) {
+            throw new \LogicException('Reklamacji bez werdyktu lub już zakończonej nie można rozliczyć.');
+        }
+
         $this->settlement = $settlement;
         $this->status = 'closed';
     }

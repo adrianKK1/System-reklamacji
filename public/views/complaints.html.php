@@ -1,4 +1,5 @@
 <?php
+/** @var list<\App\Model\Complaint> $complaints */
 // Kolor tagu wyniku rzeczoznawcy (prezentacja, więc mapowanie zostaje w widoku)
 $verdictTones = ['accepted' => 'success', 'rejected' => 'danger'];
 ?>
@@ -107,42 +108,55 @@ $verdictTones = ['accepted' => 'success', 'rejected' => 'danger'];
                     <tbody>
                         <?php if ($complaints === []): ?>
                             <tr>
-                                <td colspan="8">Brak reklamacji spełniających kryteria wyszukiwania.</td>
+                                <td colspan="8"><?= $isFiltered ? 'Brak reklamacji spełniających kryteria wyszukiwania.' : 'Brak reklamacji w bazie — dodaj pierwsze zgłoszenie.' ?></td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($complaints as $complaint): ?>
+                            <?php
+                            $receivedAt = $complaint->getCreatedAt();
+                            $daysLeft = $complaint->getDaysLeft($now);
+                            $notification = match (true) {
+                                $complaint->getStatus() === 'closed' => 'Wydano klientowi',
+                                $complaint->getVerdict() === null => 'Oczekuje na ekspertyzę',
+                                default => 'Do powiadomienia klienta',
+                            };
+                            ?>
                             <tr>
                                 <th scope="row">
-                                    <a class="data-table__id" href="/complaints/<?= (int) $complaint['id'] ?>/print"><?= $this->e($complaint['number']) ?></a>
-                                    <small><?= $this->e($complaint['receiptRef']) ?></small>
+                                    <a class="data-table__id" href="/complaints/<?= (int) $complaint->getId() ?>/print"><?= $this->e($complaint->getNumber()) ?></a>
+                                    <small><?= $this->e($complaint->getReceiptNumber()) ?></small>
                                 </th>
                                 <td>
-                                    <time class="data-table__primary" datetime="<?= $complaint['receivedAt']->format('Y-m-d\TH:i') ?>"><?= $complaint['receivedAt']->format('d.m.Y') ?></time>
-                                    <small><?= $complaint['receivedAt']->format('H:i') ?> (<?= $this->e($complaint['register']) ?>)</small>
+                                    <time class="data-table__primary" datetime="<?= $receivedAt->format('Y-m-d\TH:i') ?>"><?= $receivedAt->format('d.m.Y') ?></time>
+                                    <small><?= $receivedAt->format('H:i') ?> (<?= $this->e($sources[$complaint->getSource()] ?? $complaint->getSource()) ?>)</small>
                                 </td>
                                 <td>
-                                    <span class="tag<?= $complaint['daysLeft'] <= 2 ? ' tag--danger' : '' ?>">
-                                        Pozostało: <?= (int) $complaint['daysLeft'] ?> <?= $complaint['daysLeft'] === 1 ? 'dzień' : 'dni' ?>
-                                    </span>
+                                    <?php if ($complaint->getStatus() === 'closed'): ?>
+                                        <span class="tag">Zakończona</span>
+                                    <?php else: ?>
+                                        <span class="tag<?= $daysLeft <= 2 ? ' tag--danger' : '' ?>">
+                                            Pozostało: <?= (int) $daysLeft ?> <?= $daysLeft === 1 ? 'dzień' : 'dni' ?>
+                                        </span>
+                                    <?php endif; ?>
                                 </td>
                                 <td>
-                                    <span class="data-table__primary"><?= $this->e($complaint['customer']['name']) ?></span>
-                                    <a href="tel:<?= $this->e(str_replace(' ', '', $complaint['customer']['phone'])) ?>"><?= $this->e($complaint['customer']['phone']) ?></a>
+                                    <span class="data-table__primary"><?= $this->e($complaint->getCustomerName()) ?></span>
+                                    <a href="tel:<?= $this->e(str_replace(' ', '', $complaint->getCustomerPhone())) ?>"><?= $this->e($complaint->getCustomerPhone()) ?></a>
                                 </td>
                                 <td>
-                                    <span class="data-table__primary"><?= $this->e($complaint['product']['name']) ?></span>
-                                    <small><?= $this->e($complaint['product']['code']) ?> / rozm. <?= $this->e($complaint['product']['size']) ?></small>
+                                    <span class="data-table__primary"><?= $this->e($complaint->getProductName() ?? 'Produkt bez nazwy') ?></span>
+                                    <small><?= $this->e($complaint->getManufacturerCode()) ?><?= $complaint->getSize() !== null ? ' / rozm. ' . $this->e($complaint->getSize()) : '' ?></small>
                                 </td>
                                 <td>
-                                    <?php $tone = $verdictTones[$complaint['verdict'] ?? ''] ?? null; ?>
-                                    <span class="tag<?= $tone !== null ? ' tag--' . $tone : '' ?>"><?= $this->e($complaint['verdictLabel']) ?></span>
+                                    <?php $tone = $verdictTones[$complaint->getVerdict() ?? ''] ?? null; ?>
+                                    <span class="tag<?= $tone !== null ? ' tag--' . $tone : '' ?>"><?= $this->e($complaint->getVerdictLabel()) ?></span>
                                 </td>
-                                <td><?= $this->e($complaint['notification']) ?></td>
+                                <td><?= $this->e($notification) ?></td>
                                 <td>
                                     <div class="data-table__actions">
-                                        <span class="data-table__primary"><?= $this->e($complaint['statusLabel']) ?></span>
-                                        <?php if ($complaint['verdict'] !== null): ?>
-                                            <a class="btn btn--secondary btn--sm" href="/complaints/<?= (int) $complaint['id'] ?>/finalize">Oznacz odbiór</a>
+                                        <span class="data-table__primary"><?= $this->e($complaint->getStatusLabel()) ?></span>
+                                        <?php if ($complaint->canBeSettled()): ?>
+                                            <a class="btn btn--secondary btn--sm" href="/complaints/<?= (int) $complaint->getId() ?>/finalize">Oznacz odbiór</a>
                                         <?php endif; ?>
                                     </div>
                                 </td>
