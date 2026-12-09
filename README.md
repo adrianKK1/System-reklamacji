@@ -141,7 +141,8 @@ Konta demo: `store` / `sklep123`, `expert` / `grom123`, `admin` / `admin123`.
 | `src/Routing.php` | Router (`App\Routing`) |
 | `src/controllers/` | Kontrolery (`App\Controller`) |
 | `src/Entity/` | Encje (`App\Entity`), np. `User` |
-| `src/Repository/` | Dostęp do danych (`App\Repository`) – na razie dane przykładowe |
+| `src/models/` | Modele danych (`App\Model`), np. `Complaint` — bez SQL i PDO |
+| `src/repositories/` | Dostęp do danych (`App\Repository`): repozytoria PDO i dane przykładowe `Fake*` |
 | `src/Validator/` | Walidatory formularzy (`App\Validator`) |
 | `public/views/partials/` | Wspólne fragmenty widoków (motyw, podsumowanie błędów formularza) |
 | `docs/postman/` | Kolekcje Postmana do testów endpointów |
