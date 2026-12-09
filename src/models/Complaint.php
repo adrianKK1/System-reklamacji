@@ -83,6 +83,13 @@ final class Complaint
         $this->id = $id;
     }
 
+    /** Daty nadane przez bazę przy INSERT (DEFAULT CURRENT_TIMESTAMP). */
+    public function setTimestamps(DateTimeImmutable $createdAt, DateTimeImmutable $updatedAt): void
+    {
+        $this->createdAt = $createdAt;
+        $this->updatedAt = $updatedAt;
+    }
+
     /** Numer protokołu, np. ALP/2026/007 — wyliczany z id i roku przyjęcia. */
     public function getNumber(): ?string
     {
