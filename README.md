@@ -134,7 +134,7 @@ Walidacja po stronie serwera działa także przy wyłączonym JavaScripcie; atry
 
 | Endpoint | Walidator | Sukces | Błąd |
 |---|---|---|---|
-| `POST /complaints` | `ComplaintValidator` | `303` → `/complaints?created=…` lub `/complaints/{id}/print` | `422` |
+| `POST /complaints` | `ComplaintValidator` | `303` → `/complaints?created=…` lub `/complaints/{id}/print?created=…` (baner „Przyjęto reklamację …” nad wydrukiem) | `422` |
 | `POST /complaints/{id}/finalize` | `SettlementValidator` | `303` → `/complaints?finalized={id}` | `422`, `404`; bez werdyktu / już zakończona → `303` → `/complaints` |
 | `POST /expert/{id}/verdict` | `VerdictValidator` | `303` → `/expert?verdict={id}` | `422`, `404`; werdykt już wydany → `303` → `/expert` |
 | `POST /m/expert/{id}` | `VerdictValidator` (wersja mobilna) | `303` → `/m/expert/{id}?saved=1` | `422`, `404`; werdykt już wydany → `303` → `/m/expert/{id}` |

@@ -67,4 +67,52 @@
         damages.addEventListener('change', updateDescription);
         updateDescription();
     }
+
+    /*
+     * Formularz [data-submit-once] wysyłamy tylko raz: po pierwszym submit
+     * przycisk zostaje zablokowany i pokazuje [data-busy-label], a kolejne
+     * kliknięcia / Enter są ignorowane — podwójne kliknięcie nie utworzy
+     * dwóch reklamacji. Zdarzenie submit przychodzi dopiero po udanej
+     * walidacji HTML, więc formularz z błędami pozostaje aktywny.
+     * Bez JS formularz działa jak zwykle (to tylko dodatkowa ochrona).
+     */
+    document.querySelectorAll('form[data-submit-once]').forEach(function (form) {
+        var submitting = false;
+        var buttons = form.querySelectorAll('button[type="submit"]');
+
+        form.addEventListener('submit', function (event) {
+            if (submitting) {
+                event.preventDefault();
+                return;
+            }
+            submitting = true;
+
+            buttons.forEach(function (button) {
+                button.dataset.idleLabel = button.textContent;
+                if (button.dataset.busyLabel) {
+                    button.textContent = button.dataset.busyLabel;
+                }
+                button.setAttribute('aria-busy', 'true');
+                // Blokada w następnym takcie: przycisk zdąży jeszcze wziąć udział w wysyłce.
+                setTimeout(function () {
+                    button.disabled = true;
+                }, 0);
+            });
+        });
+
+        // Powrót przyciskiem „Wstecz” (strona z pamięci bfcache) — odblokuj formularz.
+        window.addEventListener('pageshow', function (event) {
+            if (!event.persisted) {
+                return;
+            }
+            submitting = false;
+            buttons.forEach(function (button) {
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+                if (button.dataset.idleLabel) {
+                    button.textContent = button.dataset.idleLabel;
+                }
+            });
+        });
+    });
 })();

@@ -41,9 +41,7 @@ final class ComplaintValidator extends Validator
     {
         $errors = [];
 
-        if (!self::isProtocolNumber($input['protocol_number'] ?? '')) {
-            $errors['protocol_number'] = 'Nieprawidłowy numer protokołu.';
-        }
+        // Numeru protokołu nie przyjmujemy z formularza — nadaje go baza przy zapisie (id).
 
         if (!in_array($input['source'] ?? '', $this->sources, true)) {
             $errors['source'] = 'Wybierz źródło zgłoszenia.';
@@ -58,7 +56,10 @@ final class ComplaintValidator extends Validator
             $errors['customer_phone'] = 'Telefon musi mieć 9 cyfr.';
         }
 
-        if (filter_var($input['customer_email'] ?? '', FILTER_VALIDATE_EMAIL) === false) {
+        // E-mail jest opcjonalny (powiadomienia idą SMS-em); sprawdzamy go tylko, gdy go podano.
+        // 255 znaków = limit kolumny customer_email w bazie.
+        $email = $input['customer_email'] ?? '';
+        if ($email !== '' && (self::length($email) > 255 || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
             $errors['customer_email'] = 'Podaj poprawny adres e-mail.';
         }
 

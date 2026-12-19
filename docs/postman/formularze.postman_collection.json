@@ -133,7 +133,7 @@
           "script": {
             "exec": [
               "pm.test('303 See Other', () => pm.response.to.have.status(303));",
-              "pm.test('Przekierowanie do wydruku A4', () => pm.expect(pm.response.headers.get('Location')).to.match(/^\\/complaints\\/\\d+\\/print$/));"
+              "pm.test('Przekierowanie do wydruku A4', () => pm.expect(pm.response.headers.get('Location')).to.match(/^\\/complaints\\/\\d+\\/print\\?created=ALP%2F\\d{4}%2F\\d{3,}$/));"
             ]
           }
         }

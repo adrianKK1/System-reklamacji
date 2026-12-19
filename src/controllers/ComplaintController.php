@@ -69,7 +69,6 @@ final class ComplaintController extends StorePanelController
     public function store(): void
     {
         $old = [
-            'protocol_number' => $this->postString('protocol_number'),
             'source' => $this->postString('source'),
             'customer_name' => $this->postString('customer_name'),
             'customer_phone' => $this->postString('customer_phone'),
@@ -113,7 +112,10 @@ final class ComplaintController extends StorePanelController
         $this->complaints->save($complaint);
 
         if ($old['print_protocol'] === '1') {
-            $this->redirect('/complaints/' . $complaint->getId() . '/print', 303);
+            $this->redirect(
+                '/complaints/' . $complaint->getId() . '/print?created=' . urlencode((string) $complaint->getNumber()),
+                303,
+            );
             return;
         }
 
@@ -192,9 +194,13 @@ final class ComplaintController extends StorePanelController
             return;
         }
 
+        // Baner "Przyjęto…" tylko po zapisie i tylko dla numeru tej właśnie reklamacji
+        $createdNumber = $this->createdNumber();
+
         $this->render('complaint-print', [
             'pageTitle' => 'Wydruk zgłoszenia ' . $complaint->getNumber(),
             'complaint' => $complaint,
+            'justCreated' => $createdNumber !== null && $createdNumber === $complaint->getNumber(),
             'store' => $this->repository->store(),
             'claimTypes' => $this->repository->claimTypes(),
             'commonDamages' => $this->repository->commonDamages(),
@@ -218,13 +224,9 @@ final class ComplaintController extends StorePanelController
     private function renderComplaintForm(array $old = [], array $errors = []): void
     {
         $receivedAt = new \DateTimeImmutable('now', Validator::timezone());
-        $store = $this->repository->store();
-        // Podgląd numeru; ostateczny nada baza przy zapisie
-        $nextId = $this->complaints->nextId();
-
+        // Numeru protokołu nie pokazujemy przed zapisem — nadaje go baza i trafia on na wydruk.
         $this->renderStore('complaint-form', [
             'pageTitle' => ($errors !== [] ? 'Popraw błędy: ' : '') . 'Nowe zgłoszenie reklamacyjne',
-            'protocolNumber' => sprintf('%s/%s/%03d', $store['prefix'], $receivedAt->format('Y'), $nextId),
             'receivedAt' => $receivedAt,
             'deadline' => $receivedAt->modify('+' . Complaint::CONSIDERATION_DAYS . ' days'),
             'considerationDays' => Complaint::CONSIDERATION_DAYS,

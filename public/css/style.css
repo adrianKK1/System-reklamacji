@@ -462,11 +462,6 @@ legend {
     color: var(--color-heading);
 }
 
-.meta__item--protocol dd {
-    font-size: 1.25rem;
-    color: var(--color-brand-strong);
-}
-
 .meta__item--deadline {
     background-color: var(--color-brand-soft);
 }
@@ -527,7 +522,8 @@ legend {
    Kolor ramki to tylko wzmocnienie: zawsze towarzyszy mu komunikat tekstowy .field__error. */
 .field [aria-invalid="true"] {
     border-color: var(--color-danger);
-    box-shadow: inset 4px 0 0 var(--color-danger);
+    /* Pełny, pogrubiony obrys (1.5px ramki + 1px cienia) — bez paska z jednej strony */
+    box-shadow: 0 0 0 1px var(--color-danger);
 }
 
 /* Chip / karta wyboru z błędem (ukryty input, więc obramowujemy cały label) */
@@ -735,6 +731,13 @@ legend {
     opacity: 0.5;
     cursor: not-allowed;
     box-shadow: none;
+}
+
+/* Trwa wysyłanie (forms.js, [data-submit-once]) — przycisk zablokowany, ale czytelny:
+   to stan "pracuję", nie "niedostępne". Stan wynika z atrybutu ARIA. */
+.btn[aria-busy="true"] {
+    opacity: 0.8;
+    cursor: progress;
 }
 
 /* Pasek akcji formularza */
@@ -1154,10 +1157,6 @@ legend {
 
     .form-hero > .meta {
         grid-area: meta;
-    }
-
-    .meta__item--protocol {
-        grid-column: 1 / -1;
     }
 
     /* Karty 1 i 2 obok siebie w proporcji 5:7 jak w prototypie */
@@ -1800,14 +1799,14 @@ legend {
     color: var(--color-text-muted);
 }
 
-/* --- Alert: baner z kolorowym paskiem po lewej --- */
+/* --- Alert: baner z tłem i pełną ramką w kolorze stanu --- */
 .alert {
     display: grid;
     gap: var(--space-xs);
     padding: var(--space-2) var(--space-3);
     font-size: 0.875rem;
     color: var(--color-text-muted);
-    border-left: 4px solid currentColor;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
 }
 
@@ -1817,7 +1816,7 @@ legend {
 
 .alert--danger {
     background-color: var(--color-danger-soft);
-    border-left-color: var(--color-danger);
+    border-color: color-mix(in srgb, var(--color-danger) 50%, transparent);
 }
 
 .alert--danger .alert__title {
@@ -1829,7 +1828,7 @@ legend {
     font-weight: 600;
     color: var(--color-text);
     background-color: var(--color-brand-soft);
-    border-left-color: var(--color-brand);
+    border-color: color-mix(in srgb, var(--color-brand) 50%, transparent);
 }
 
 /* Podsumowanie błędów formularza — lista linków do pól */
@@ -2172,7 +2171,7 @@ legend {
     font-size: 0.875rem;
     color: var(--color-text-muted);
     background-color: var(--color-surface);
-    border-left: 3px solid var(--color-brand);
+    border: 1px solid color-mix(in srgb, var(--color-brand) 40%, transparent);
     border-radius: var(--radius);
 }
 
@@ -2257,7 +2256,6 @@ aside.callout {
     color: var(--color-text);
     background-color: var(--color-surface-sunken);
     border: 1px solid var(--color-border);
-    border-top: 4px solid var(--color-brand);
     border-radius: var(--radius-lg);
     /* Cień 100vmax w każdą stronę zakrywa cały ekran = przyciemnione tło */
     box-shadow:
@@ -2505,17 +2503,15 @@ aside.callout {
     }
 }
 
-/* --- Kafelki KPI z kolorowym paskiem po lewej --- */
-.stats--accent .stat {
-    border-left: 4px solid var(--color-text-subtle);
-}
-
+/* --- Kafelki KPI ze stanem: tło i pełna ramka w kolorze stanu --- */
 .stats--accent .stat--danger {
-    border-left-color: var(--color-danger);
+    background-color: var(--color-danger-soft);
+    border-color: color-mix(in srgb, var(--color-danger) 50%, transparent);
 }
 
 .stats--accent .stat--success {
-    border-left-color: var(--color-brand);
+    background-color: var(--color-brand-soft);
+    border-color: color-mix(in srgb, var(--color-brand) 50%, transparent);
 }
 
 /* --- Sekcja priorytetowa --- */
@@ -2604,7 +2600,7 @@ aside.callout {
     padding: var(--space-2);
     font-style: italic;
     background-color: var(--color-surface);
-    border-left: 3px solid var(--color-border);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius);
 }
 
@@ -3391,6 +3387,7 @@ aside.callout {
         padding: var(--space-2) var(--space-3);
     }
 
+    .print-toolbar__notice,
     .print-toolbar__actions,
     .print-meta {
         grid-column: 1 / -1;
@@ -3682,14 +3679,12 @@ aside.callout {
     padding: var(--space-2);
     background-color: var(--color-surface-sunken);
     border: 1px solid var(--color-border-subtle);
-    border-top: 4px solid var(--color-brand);
     border-radius: var(--radius-lg);
 }
 
-/* Pilna / odrzucona — czerwony pasek po lewej zamiast zielonego u góry */
+/* Pilna / odrzucona — pełna czerwona ramka (zawsze razem z tagiem statusu w treści) */
 .m-card--danger {
-    border-top-color: var(--color-border-subtle);
-    border-left: 4px solid var(--color-danger);
+    border-color: color-mix(in srgb, var(--color-danger) 70%, transparent);
 }
 
 .m-card__head {
