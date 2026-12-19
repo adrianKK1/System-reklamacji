@@ -24,6 +24,10 @@ if ($complaint->getDescription() !== null) {
 
     <main class="print-page">
         <header class="print-toolbar">
+            <?php if ($justCreated ?? false): ?>
+                <p class="alert alert--success print-toolbar__notice" role="status">Przyjęto reklamację <?= $this->e($complaint->getNumber()) ?>. Protokół jest gotowy do druku i podpisu klienta.</p>
+            <?php endif; ?>
+
             <a class="btn btn--ghost btn--sm print-toolbar__back" href="/complaints">← Wróć do listy</a>
             <div class="print-toolbar__title">
                 <h1 class="page-title">Zgłoszenie <?= $this->e($complaint->getNumber()) ?> <span class="label label--brand">Oryginał</span></h1>
@@ -93,7 +97,7 @@ if ($complaint->getDescription() !== null) {
                 <dl class="sheet__facts">
                     <div><dt>Imię i nazwisko</dt><dd><?= $this->e($complaint->getCustomerName()) ?></dd></div>
                     <div><dt>Telefon kontaktowy</dt><dd><?= $this->e($complaint->getCustomerPhone()) ?></dd></div>
-                    <div><dt>Adres e-mail</dt><dd><?= $this->e($complaint->getCustomerEmail()) ?></dd></div>
+                    <div><dt>Adres e-mail</dt><dd><?= $this->e($complaint->getCustomerEmail() !== '' ? $complaint->getCustomerEmail() : 'brak (powiadomienia SMS)') ?></dd></div>
                     <div><dt>Adres korespondencyjny</dt><dd><?= $this->e($complaint->getCustomerAddress() ?? 'brak (odbiór osobisty w salonie)') ?></dd></div>
                     <div><dt>Rachunek bankowy do ewentualnego zwrotu</dt><dd><?= $this->e($complaint->getBankAccount() ?? 'brak') ?></dd></div>
                 </dl>

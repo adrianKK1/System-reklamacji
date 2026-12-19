@@ -51,11 +51,6 @@ $errorFallbackAnchor = 'complaint-form';
             </h1>
 
             <dl class="meta">
-                <div class="meta__item meta__item--protocol">
-                    <dt>Numer protokołu (punkt/rok/ID)</dt>
-                    <dd><strong><?= $this->e($protocolNumber) ?></strong></dd>
-                </div>
-
                 <div class="meta__item">
                     <dt>Przyjęto</dt>
                     <dd><time datetime="<?= $receivedAt->format('Y-m-d\TH:i') ?>"><?= $receivedAt->format('d.m.Y, H:i') ?></time></dd>
@@ -68,10 +63,8 @@ $errorFallbackAnchor = 'complaint-form';
             </dl>
         </header>
 
-        <form class="complaint-form" id="complaint-form" action="/complaints" method="post">
+        <form class="complaint-form" id="complaint-form" action="/complaints" method="post" data-submit-once>
             <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
-
-            <input type="hidden" name="protocol_number" value="<?= $this->e($protocolNumber) ?>">
 
             <fieldset class="card source-picker">
                 <legend class="field-label">Od kogo przyjęte</legend>
@@ -106,9 +99,9 @@ $errorFallbackAnchor = 'complaint-form';
                 </p>
 
                 <p class="field field--full">
-                    <label for="customer-email">E-mail do powiadomień *</label>
-                    <input type="email" id="customer-email" name="customer_email" autocomplete="email"
-                        value="<?= $this->e($old['customer_email'] ?? '') ?>" required<?= $this->errorAttributes($errors, 'customer_email', 'customer-email') ?>>
+                    <label for="customer-email">E-mail do powiadomień (opcjonalnie)</label>
+                    <input type="email" id="customer-email" name="customer_email" autocomplete="email" maxlength="255"
+                        value="<?= $this->e($old['customer_email'] ?? '') ?>"<?= $this->errorAttributes($errors, 'customer_email', 'customer-email') ?>>
                     <?= $this->errorMessage($errors, 'customer_email', 'customer-email') ?>
                 </p>
 
@@ -282,7 +275,7 @@ $errorFallbackAnchor = 'complaint-form';
 
                 <div class="form-actions__buttons">
                     <a class="btn btn--secondary" href="/complaints">Anuluj / wróć do listy</a>
-                    <button class="btn btn--primary btn--lg" type="submit">Zapisz zgłoszenie i wygeneruj formularz A4 do druku</button>
+                    <button class="btn btn--primary btn--lg" type="submit" data-busy-label="Zapisuję reklamację…">Zapisz zgłoszenie i wygeneruj formularz A4 do druku</button>
                 </div>
             </footer>
         </form>
