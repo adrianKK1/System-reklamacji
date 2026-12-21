@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Database;
 use App\Model\Complaint;
+use App\Model\User;
 use App\Repository\ComplaintRepository;
 use App\Repository\FakeComplaintRepository;
 use App\Validator\Validator;
@@ -29,12 +30,16 @@ final class ExpertController extends AppController
     /** Panel: pierwsza w kolejce jest najstarsza reklamacja czekająca na werdykt. */
     public function index(): void
     {
+        $this->requireRole(User::ROLE_EXPERT, User::ROLE_ADMIN);
+
         $this->renderPanel($this->firstInQueue());
     }
 
     /** POST /expert/{id}/verdict — werdykt z panelu (PRG). */
     public function storeVerdict(int $id): void
     {
+        $this->requireRole(User::ROLE_EXPERT, User::ROLE_ADMIN);
+
         $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
@@ -75,6 +80,8 @@ final class ExpertController extends AppController
     /** Widok mobilny: szybka ocena reklamacji przez rzeczoznawcę. */
     public function mobileVerdict(int $id): void
     {
+        $this->requireRole(User::ROLE_EXPERT, User::ROLE_ADMIN);
+
         $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
@@ -88,6 +95,8 @@ final class ExpertController extends AppController
     /** POST /m/expert/{id} — werdykt z telefonu (PRG). */
     public function storeMobileVerdict(int $id): void
     {
+        $this->requireRole(User::ROLE_EXPERT, User::ROLE_ADMIN);
+
         $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {

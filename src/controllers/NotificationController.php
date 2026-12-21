@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\User;
 use App\Repository\FakeComplaintRepository;
 use App\Validator\TaskNumberValidator;
 
@@ -19,12 +20,16 @@ final class NotificationController extends AppController
 
     public function sms(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $this->renderSms();
     }
 
     /** POST /m/sms — oznaczenie zadania SMS jako wysłanego (PRG). */
     public function markSent(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $number = $this->postString('number');
         $taskNumbers = array_column($this->repository->smsTasks(), 'number');
 
