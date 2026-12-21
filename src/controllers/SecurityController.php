@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Entity\User;
+use App\Database;
+use App\Model\User;
 use App\Repository\FakeComplaintRepository;
-use App\Repository\FakeUserRepository;
+use App\Repository\UserRepository;
 use App\Repository\UserRepositoryInterface;
 
 final class SecurityController extends AppController
@@ -22,9 +23,10 @@ final class SecurityController extends AppController
 
     private UserRepositoryInterface $userRepository;
 
-    public function __construct()
+    /** Router tworzy kontroler bez argumentów → repozytorium PDO (lab 8); w teście można podać inne. */
+    public function __construct(?UserRepositoryInterface $userRepository = null)
     {
-        $this->userRepository = new FakeUserRepository();
+        $this->userRepository = $userRepository ?? new UserRepository((new Database())->connect());
     }
 
     /**

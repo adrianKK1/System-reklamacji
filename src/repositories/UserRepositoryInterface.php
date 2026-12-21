@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
-use App\Entity\User;
+use App\Model\User;
 
 /**
- * Kontrakt dostępu do użytkowników — implementacją może być repozytorium
- * z danymi przykładowymi albo (później) repozytorium PostgreSQL.
+ * Kontrakt dostępu do użytkowników — implementacja PDO: UserRepository;
+ * kontroler zależy od interfejsu, więc w teście można podać inną implementację.
  */
 interface UserRepositoryInterface
 {

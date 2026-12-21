@@ -1,4 +1,4 @@
-# Model danych (lab 7)
+# Model danych (lab 7–8)
 
 ## Od wymagania do tabeli
 
@@ -33,6 +33,16 @@ Jedna reklamacja = jeden wiersz tabeli `complaints`.
 | settlement | VARCHAR(20) | NULL | sposób rozliczenia przy wydaniu towaru |
 | created_at | TIMESTAMPTZ | NOT NULL, domyślnie teraz | moment przyjęcia (od niego liczymy 14 dni) |
 | updated_at | TIMESTAMPTZ | NOT NULL, domyślnie teraz | ostatnia zmiana |
+
+Konta stanowisk (lab 8) — tabela `users`, jedno konto na profil logowania:
+
+| Kolumna | Typ PostgreSQL | Reguła | Znaczenie |
+|---|---|---|---|
+| id | BIGINT | PK, `GENERATED ALWAYS AS IDENTITY` | identyfikator |
+| name | VARCHAR(100) | NOT NULL | nazwa stanowiska (np. „Sklep ALP”) |
+| role | VARCHAR(20) | NOT NULL, UNIQUE, CHECK | profil logowania: `store`, `expert`, `admin` |
+| password_hash | VARCHAR(255) | NOT NULL | hash z `password_hash()`, nigdy jawne hasło |
+| created_at | TIMESTAMPTZ | NOT NULL, domyślnie teraz | utworzenie konta |
 
 Wartości wyliczane (numer protokołu, termin 14 dni, liczba pozostałych dni) nie są przechowywane —
 oblicza je model `App\Model\Complaint`, więc nie mogą się „rozjechać” z danymi.
@@ -69,11 +79,23 @@ oblicza je model `App\Model\Complaint`, więc nie mogą się „rozjechać” z 
 │    created_at        TIMESTAMPTZ   NOT NULL  │
 │    updated_at        TIMESTAMPTZ   NOT NULL  │
 └──────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────┐
+│                    USERS                     │
+├──────────────────────────────────────────────┤
+│ PK id                BIGINT                  │
+│    name              VARCHAR(100)  NOT NULL  │
+│ UQ role              VARCHAR(20)   NOT NULL  │
+│    password_hash     VARCHAR(255)  NOT NULL  │
+│    created_at        TIMESTAMPTZ   NOT NULL  │
+└──────────────────────────────────────────────┘
 ```
+
+Tabele nie są jeszcze powiązane — `complaints.employee` to tekst wpisany w formularzu.
 
 ## Co dalej
 
-Na razie jest jedna encja. W kolejnych labach dojdą relacje, np.:
+Na razie tabele są niezależne. W kolejnych labach dojdą relacje, np.:
 
 - `users` 1 → N `complaints` (pracownik przyjmujący zamiast tekstu w `employee`),
 - `stores` 1 → N `complaints` (ALP / GROM zamiast kolumny `source`),
