@@ -385,6 +385,13 @@ a:hover {
     color: var(--color-on-brand);
 }
 
+/* Przycisk Wyloguj wygląda jak link konta */
+button.topbar__link {
+    font-family: inherit;
+    border: 0;
+    cursor: pointer;
+}
+
 /* Karta — podstawowa powierzchnia treści */
 .card {
     margin: 0;

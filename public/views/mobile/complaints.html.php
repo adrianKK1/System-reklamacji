@@ -7,7 +7,7 @@
                     <li><a class="segmented__link" href="/m/complaints?source=grom">GROM</a></li>
                 </ul>
             </nav>
-            <a class="topbar__link topbar__link--account" href="/login">Moje konto</a>
+<?php require __DIR__ . '/../partials/account.html.php'; ?>
         </header>
 
         <main class="m-main">

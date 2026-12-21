@@ -6,7 +6,7 @@
             </p>
             <div class="m-header__actions">
                 <a class="btn btn--ghost btn--sm" href="/m/sms">Odśwież</a>
-                <a class="topbar__link topbar__link--account" href="/login">Moje konto</a>
+<?php require __DIR__ . '/../partials/account.html.php'; ?>
             </div>
         </header>
 

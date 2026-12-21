@@ -68,7 +68,7 @@ $navItems = [
 
 <?php require __DIR__ . '/../partials/theme-toggle.html.php'; ?>
         <a class="topbar__link" href="/notifications">Powiadomienia</a>
-        <a class="topbar__link topbar__link--account" href="/login">Moje konto</a>
+<?php require __DIR__ . '/../partials/account.html.php'; ?>
     </header>
 
     <main class="content" id="main">
