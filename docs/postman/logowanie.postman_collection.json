@@ -1,18 +1,20 @@
 {
   "info": {
     "name": "R-GOL – logowanie (POST /login)",
-    "description": "Testy obsługi formularza logowania: odbiór danych z $_POST, walidacja (400), błędne hasło (401) i przekierowanie wg roli (302). Wymaga uruchomionej aplikacji (docker compose up -d) i tabeli users w bazie (skrypt database/02-create-users.sql) — bez niej logowanie zwraca 500. Hasła demo: store/sklep123, expert/grom123, admin/admin123.",
+    "description": "Testy logowania i sesji (lab 9): token CSRF (403 bez tokenu), walidacja (400), błędne hasło (401), przekierowanie wg roli (303), ochrona tras (303 → /login bez sesji, 403 dla złej roli) i wylogowanie. Uruchamiaj całą kolekcję po kolei — żądanie 01 zapisuje token CSRF w zmiennej kolekcji, a Postman trzyma ciasteczko PHPSESSID. Wymaga tabeli users (database/02-create-users.sql). Hasła demo: store/sklep123, expert/grom123, admin/admin123.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" }
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "csrfToken", "value": "" }
   ],
   "item": [
     {
       "name": "01 GET /login – formularz",
       "event": [{ "listen": "test", "script": { "exec": [
         "pm.test('200 OK', () => pm.response.to.have.status(200));",
-        "pm.test('Formularz wysyła POST na /login', () => pm.expect(pm.response.text()).to.include('action=\"/login\" method=\"post\"'));"
+        "pm.test('Formularz wysyła POST na /login', () => pm.expect(pm.response.text()).to.include('action=\"/login\" method=\"post\"'));",
+        "const match = pm.response.text().match(/name=\"csrfToken\" value=\"([^\"]+)\"/); pm.test('Formularz ma token CSRF', () => pm.expect(match).to.not.equal(null)); pm.collectionVariables.set('csrfToken', match ? match[1] : '');"
       ] } }],
       "request": { "method": "GET", "url": "{{baseUrl}}/login" }
     },
@@ -20,13 +22,14 @@
       "name": "02 POST sklep – poprawne dane → /complaints",
       "protocolProfileBehavior": { "followRedirects": false },
       "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('302 Found', () => pm.response.to.have.status(302));",
+        "pm.test('303 See Other', () => pm.response.to.have.status(303));",
         "pm.test('Przekierowanie do /complaints', () => pm.response.to.have.header('Location', '/complaints'));"
       ] } }],
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/login",
         "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "csrfToken", "value": "{{csrfToken}}" },
           { "key": "profile", "value": "store" },
           { "key": "password", "value": "sklep123" }
         ] }
@@ -36,13 +39,14 @@
       "name": "03 POST rzeczoznawca – poprawne dane → /expert",
       "protocolProfileBehavior": { "followRedirects": false },
       "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('302 Found', () => pm.response.to.have.status(302));",
+        "pm.test('303 See Other', () => pm.response.to.have.status(303));",
         "pm.test('Przekierowanie do /expert', () => pm.response.to.have.header('Location', '/expert'));"
       ] } }],
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/login",
         "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "csrfToken", "value": "{{csrfToken}}" },
           { "key": "profile", "value": "expert" },
           { "key": "password", "value": "grom123" }
         ] }
@@ -52,13 +56,14 @@
       "name": "04 POST admin – poprawne dane → /reports",
       "protocolProfileBehavior": { "followRedirects": false },
       "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('302 Found', () => pm.response.to.have.status(302));",
+        "pm.test('303 See Other', () => pm.response.to.have.status(303));",
         "pm.test('Przekierowanie do /reports', () => pm.response.to.have.header('Location', '/reports'));"
       ] } }],
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/login",
         "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "csrfToken", "value": "{{csrfToken}}" },
           { "key": "profile", "value": "admin" },
           { "key": "password", "value": "admin123" }
         ] }
@@ -76,6 +81,7 @@
         "method": "POST",
         "url": "{{baseUrl}}/login",
         "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "csrfToken", "value": "{{csrfToken}}" },
           { "key": "profile", "value": "expert" },
           { "key": "password", "value": "zle-haslo" }
         ] }
@@ -92,15 +98,17 @@
         "method": "POST",
         "url": "{{baseUrl}}/login",
         "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "csrfToken", "value": "{{csrfToken}}" },
           { "key": "profile", "value": "store" }
         ] }
       }
     },
     {
-      "name": "07 POST puste body → 400",
+      "name": "07 POST puste body (bez tokenu CSRF) → 403",
       "protocolProfileBehavior": { "followRedirects": false },
       "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+        "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+        "pm.test('Komunikat o wygasłym formularzu', () => pm.expect(pm.response.text()).to.include('Formularz wygasł.'));"
       ] } }],
       "request": { "method": "POST", "url": "{{baseUrl}}/login" }
     },
@@ -116,34 +124,36 @@
         "method": "POST",
         "url": "{{baseUrl}}/login",
         "body": { "mode": "urlencoded", "urlencoded": [
+          { "key": "csrfToken", "value": "{{csrfToken}}" },
           { "key": "profile", "value": "<script>alert(1)</script>" },
           { "key": "password", "value": "cokolwiek" }
         ] }
       }
     },
     {
-      "name": "09 POST form-data – też trafia do $_POST → 302",
+      "name": "09 POST form-data – też trafia do $_POST → 303",
       "protocolProfileBehavior": { "followRedirects": false },
       "event": [{ "listen": "test", "script": { "exec": [
-        "pm.test('302 Found', () => pm.response.to.have.status(302));",
+        "pm.test('303 See Other', () => pm.response.to.have.status(303));",
         "pm.test('Przekierowanie do /complaints', () => pm.response.to.have.header('Location', '/complaints'));"
       ] } }],
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/login",
         "body": { "mode": "formdata", "formdata": [
+          { "key": "csrfToken", "value": "{{csrfToken}}", "type": "text" },
           { "key": "profile", "value": "store", "type": "text" },
           { "key": "password", "value": "sklep123", "type": "text" }
         ] }
       }
     },
     {
-      "name": "10 POST raw JSON – $_POST jest puste → 400",
+      "name": "10 POST raw JSON – $_POST jest puste → 403 (brak tokenu)",
       "protocolProfileBehavior": { "followRedirects": false },
       "event": [{ "listen": "test", "script": { "exec": [
-        "// PHP wypełnia $_POST tylko dla x-www-form-urlencoded i multipart/form-data.",
+        "// PHP wypełnia $_POST tylko dla x-www-form-urlencoded i multipart/form-data, więc nie ma też tokenu CSRF.",
         "// JSON trzeba by czytać przez file_get_contents('php://input') + json_decode().",
-        "pm.test('400 Bad Request (dane JSON nie trafiają do $_POST)', () => pm.response.to.have.status(400));"
+        "pm.test('403 Forbidden (dane JSON nie trafiają do $_POST)', () => pm.response.to.have.status(403));"
       ] } }],
       "request": {
         "method": "POST",
@@ -151,6 +161,44 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": { "mode": "raw", "raw": "{\"profile\": \"store\", \"password\": \"sklep123\"}" }
       }
+    },
+    {
+      "name": "11 GET /expert jako sklep → 403 (autoryzacja)",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/expert" }
+    },
+    {
+      "name": "12 POST /logout bez tokenu → 403",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+      ] } }],
+      "request": { "method": "POST", "url": "{{baseUrl}}/logout" }
+    },
+    {
+      "name": "13 POST /logout → 303 /login",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('303 See Other', () => pm.response.to.have.status(303));",
+        "pm.test('Przekierowanie do /login', () => pm.response.to.have.header('Location', '/login'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/logout",
+        "body": { "mode": "urlencoded", "urlencoded": [ { "key": "csrfToken", "value": "{{csrfToken}}" } ] }
+      }
+    },
+    {
+      "name": "14 GET /complaints po wylogowaniu → 303 /login (uwierzytelnianie)",
+      "protocolProfileBehavior": { "followRedirects": false },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('303 See Other', () => pm.response.to.have.status(303));",
+        "pm.test('Przekierowanie do /login', () => pm.response.to.have.header('Location', '/login'));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{baseUrl}}/complaints" }
     }
   ]
 }
