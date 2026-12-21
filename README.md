@@ -57,8 +57,9 @@ docker compose up --build -d
 docker compose exec php composer install
 docker compose ps           # usługa db powinna mieć status "healthy"
 
-# tylko przy pierwszym uruchomieniu (pusty wolumen pg-data) — tabela reklamacji:
+# tylko przy pierwszym uruchomieniu (pusty wolumen pg-data) — tabele reklamacji i kont, po kolei:
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/01-create-complaints.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/02-create-users.sql
 ```
 
 Aplikacja: http://localhost:8080
@@ -76,8 +77,8 @@ IDE nasłuchuje na porcie `9003`; mapowanie ścieżek: katalog projektu → `/ap
 
 ## Baza danych (PostgreSQL)
 
-Reklamacje są zapisywane w tabeli `complaints`. Model danych i diagram ERD: [docs/erd.md](docs/erd.md),
-skrypt tworzący tabelę: [database/01-create-complaints.sql](database/01-create-complaints.sql).
+Reklamacje są zapisywane w tabeli `complaints`, konta stanowisk w `users`. Model danych i diagram ERD: [docs/erd.md](docs/erd.md),
+skrypty: [database/01-create-complaints.sql](database/01-create-complaints.sql), [database/02-create-users.sql](database/02-create-users.sql).
 
 ```text
 przeglądarka → public/index.php → Routing → ComplaintController / ExpertController
@@ -91,6 +92,11 @@ przeglądarka → public/index.php → Routing → ComplaintController / ExpertC
 | Połączenie | `src/Database.php` | `connect()` → PDO (`ERRMODE_EXCEPTION`, `FETCH_ASSOC`, `EMULATE_PREPARES = false`); błąd → ogólny `RuntimeException`, szczegóły tylko w logu |
 | Model | `src/models/Complaint.php` | dane reklamacji, numer protokołu `ALP/2026/001` (z id), termin 14 dni, przejścia statusów |
 | Repozytorium | `src/repositories/ComplaintRepository.php` | cały SQL: `findAll`, `find`, `findByStatus`, `nextId`, `save` (`INSERT … RETURNING`), `update`, `delete` |
+| Model | `src/models/User.php` | konto stanowiska: id, nazwa, rola (walidowana w konstruktorze), hash hasła |
+| Repozytorium | `src/repositories/UserRepository.php` | `findByRole` (logowanie); implementuje `UserRepositoryInterface` |
+
+Mapowanie wiersz → obiekt (lab 8): `PDO::FETCH_ASSOC` + ręczne `mapRowToComplaint()` / `mapRowToUser()`.
+Nie używamy `FETCH_CLASS`, bo omija konstruktor (w nim model sprawdza dane) i wymaga nazw pól równych nazwom kolumn.
 
 Przebieg reklamacji (kolumna `status`, pilnowana przez `CHECK` w bazie):
 
@@ -169,7 +175,7 @@ Kolekcje (Postman → **Import** → wskaż plik → **Run collection**):
 ### Logowanie
 
 Formularz `POST /login` przyjmuje pola `profile` i `password` (Body: `x-www-form-urlencoded` lub `form-data`).
-Konta demo: `store` / `sklep123`, `expert` / `grom123`, `admin` / `admin123`.
+Konta demo (tabela `users`, skrypt `database/02-create-users.sql`): `store` / `sklep123`, `expert` / `grom123`, `admin` / `admin123`.
 
 | Przypadek | Odpowiedź |
 |---|---|
@@ -187,8 +193,7 @@ Konta demo: `store` / `sklep123`, `expert` / `grom123`, `admin` / `admin123`.
 | `public/views/mobile/` | Szablony widoków mobilnych |
 | `src/Routing.php` | Router (`App\Routing`) |
 | `src/controllers/` | Kontrolery (`App\Controller`) |
-| `src/Entity/` | Encje (`App\Entity`), np. `User` |
-| `src/models/` | Modele danych (`App\Model`), np. `Complaint` — bez SQL i PDO |
+| `src/models/` | Modele danych (`App\Model`): `Complaint`, `User` — bez SQL i PDO |
 | `src/repositories/` | Dostęp do danych (`App\Repository`): repozytoria PDO i dane przykładowe `Fake*` |
 | `src/Validator/` | Walidatory formularzy (`App\Validator`) |
 | `public/views/partials/` | Wspólne fragmenty widoków (motyw, podsumowanie błędów formularza) |

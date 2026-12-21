@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "R-GOL – logowanie (POST /login)",
-    "description": "Testy obsługi formularza logowania: odbiór danych z $_POST, walidacja (400), błędne hasło (401) i przekierowanie wg roli (302). Wymaga uruchomionej aplikacji (docker compose up -d). Hasła demo: store/sklep123, expert/grom123, admin/admin123.",
+    "description": "Testy obsługi formularza logowania: odbiór danych z $_POST, walidacja (400), błędne hasło (401) i przekierowanie wg roli (302). Wymaga uruchomionej aplikacji (docker compose up -d) i tabeli users w bazie (skrypt database/02-create-users.sql) — bez niej logowanie zwraca 500. Hasła demo: store/sklep123, expert/grom123, admin/admin123.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

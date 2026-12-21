@@ -32,7 +32,7 @@ Trasy (definicje w `public/index.php`):
 ## Stack technologiczny
 - PHP 8.3-FPM (alpine) + Composer (tylko autoload PSR-4, bez zależności) + Xdebug (`start_with_request=trigger`).
 - Nginx — serwuje `public/`, resztę żądań kieruje do `public/index.php`.
-- PostgreSQL 17 + pgAdmin; PHP łączy się przez PDO (`pdo_pgsql`) — od labu 7 reklamacje są w tabeli `complaints`.
+- PostgreSQL 17 + pgAdmin; PHP łączy się przez PDO (`pdo_pgsql`) — reklamacje w tabeli `complaints` (lab 7), konta w `users` (lab 8).
 - Mailpit (lab 13), Ollama w profilu `ai` (nieużywana przez kod).
 - Docker Compose; zmienne w `.env` (wzór: `.env.example`, compose ma wartości domyślne).
 - Front: czysty HTML/CSS (`public/css/style.css`, BEM, tokeny CSS, motyw ciemny/jasny) i drobny JS (`public/js/`).
@@ -49,14 +49,14 @@ public/
     mobile/                 # widoki telefonu (/m/*, /status/*)
     error.html.php          # strona 500, not-found.html.php — strona 404
 config.php                  # stałe DB_* z getenv() (zmienne kontenera php), domyślne jak w compose
-database/                   # skrypty schematu: 01-create-complaints.sql (uruchamiane ręcznie, po kolei)
+database/                   # skrypty schematu: 01-create-complaints.sql, 02-create-users.sql (uruchamiane ręcznie, po kolei)
 src/
   Database.php              # App\Database: connect() → PDO (wyjątki, FETCH_ASSOC, natywne prepared statements)
   Routing.php               # App\Routing: get()/post(), parametry {id} → int (nazwany argument $id)
   controllers/              # App\Controller: AppController (bazowy), StorePanelController (layout store), …
   models/Complaint.php      # App\Model\Complaint: dane reklamacji + reguły (numer, termin 14 dni, statusy)
-  repositories/             # App\Repository: ComplaintRepository (PDO), Fake*Repository, UserRepositoryInterface
-  Entity/User.php           # App\Entity\User (stałe ról) — do przeniesienia do models/ w labie 8
+  models/User.php           # App\Model\User: konto stanowiska (stałe ról, hash hasła)
+  repositories/             # App\Repository: ComplaintRepository, UserRepository (PDO), FakeComplaintRepository, UserRepositoryInterface
   Validator/                # App\Validator: Validator (bazowy) + walidatory formularzy
 docker/                     # Dockerfile php/nginx/db, nginx.conf, db/init/*.sql (skrypty startowe bazy)
 docs/erd.md                 # model relacyjny i diagram ERD
@@ -82,7 +82,7 @@ przeglądarka → Nginx → public/index.php → Routing::dispatch()
   (`?ComplaintRepository $complaints = null`; domyślnie składa `new ComplaintRepository((new Database())->connect())`).
 - **Nadal z `FakeComplaintRepository`** (tablice): słowniki formularzy, dane sklepu/magazynu, KPI, dashboard `/`, raporty,
   paczki, `/m/complaints`, `/m/sms`, `/status/*`. Ich linki do `/complaints/{id}/…` używają starych id (92–105) → 404.
-  Użytkownicy: `FakeUserRepository implements UserRepositoryInterface` (lab 8: repozytorium PDO).
+- **Użytkownicy z bazy**: `SecurityController` → `UserRepository implements UserRepositoryInterface` (tabela `users`, `findByRole`).
 - SQL tylko w `src/repositories/`; zawsze `prepare()` + `execute()` z parametrami `:nazwa` (bez konkatenacji wartości).
   `query()` tylko dla stałych zapytań. Model nie zna PDO; mapowanie wiersz → obiekt w `mapRowToComplaint()`.
 - Statusy (`expert` → `ready`/`pickup`/`repair` → `closed`) i werdykty zmieniaj metodami modelu
