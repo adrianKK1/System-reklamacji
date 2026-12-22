@@ -1,16 +1,78 @@
 {
   "info": {
     "name": "R-GOL – formularze (lab 6)",
-    "description": "Testy obsługi formularzy wg wzorca Post/Redirect/Get: walidacja po stronie serwera (422 + błędy przy polach), przekierowanie 303 po sukcesie i 404 dla nieistniejącej reklamacji. Wymaga uruchomionej aplikacji (docker compose up -d). Daty w testach zakładają, że dziś jest po 2026-11-20.",
+    "description": "Testy obsługi formularzy wg wzorca Post/Redirect/Get: walidacja po stronie serwera (422 + błędy przy polach), przekierowanie 303 po sukcesie i 404 dla nieistniejącej reklamacji. Wymaga uruchomionej aplikacji (docker compose up -d). Daty w testach zakładają, że dziś jest po 2026-11-20. Trasy wymagają sesji (lab 9): żądania 00a/00b logują profil admin (dostęp do panelu sklepu i GROM), a Postman trzyma ciasteczko PHPSESSID.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:8080"
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
     }
   ],
   "item": [
+    {
+      "name": "00a GET /login – token CSRF",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const match = pm.response.text().match(/name=\"csrfToken\" value=\"([^\"]+)\"/); pm.test('Formularz ma token CSRF', () => pm.expect(match).to.not.equal(null)); pm.collectionVariables.set('csrfToken', match ? match[1] : '');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/login"
+      }
+    },
+    {
+      "name": "00b POST /login admin → 303",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('303 See Other', () => pm.response.to.have.status(303));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "csrfToken",
+              "value": "{{csrfToken}}"
+            },
+            {
+              "key": "profile",
+              "value": "admin"
+            },
+            {
+              "key": "password",
+              "value": "admin123"
+            }
+          ]
+        }
+      }
+    },
     {
       "name": "01 GET /complaints/new – formularz",
       "protocolProfileBehavior": {

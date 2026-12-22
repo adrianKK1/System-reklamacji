@@ -14,6 +14,7 @@ Trasy (definicje w `public/index.php`):
 | Metoda | Adres | Kontroler::akcja |
 |---|---|---|
 | GET/POST | `/login` | `SecurityController::login` / `authenticate` |
+| POST | `/logout` | `SecurityController::logout` |
 | GET | `/` | `DefaultController::index` |
 | POST | `/complaints/notify` | `DefaultController::markNotified` |
 | GET/POST | `/complaints` | `ComplaintController::index` / `store` |
@@ -118,8 +119,12 @@ POST → zebranie $old (postString/postArray) → $errors = (new XValidator(...)
 - CSS: używaj istniejących klas (`card`, `field`, `field__error`, `chip`, `choice-card`, `option-card`, `btn`, `alert`)
   i zmiennych (`--color-danger-text`, `--color-brand-soft` …); kontrast tekstu ≥ 4.5:1 w obu motywach; stany przez
   atrybuty ARIA (`aria-invalid`, `aria-current`), nie osobne klasy.
-- **Nie dodawaj** przed odpowiednim labem: sesji i ochrony tras (lab 9),
-  Fetch/JSON (lab 11), CSRF i nagłówków bezpieczeństwa (lab 12), uploadu i maili (lab 13).
+- **Sesja (lab 9)**: start w `public/index.php`; chronione akcje zaczynają się od `$this->requireRole(User::ROLE_…)`
+  (lub `requireLogin()`), bez sesji 303 → `/login`, zła rola 403 (`forbidden.html.php`). W sesji tylko `user_id`, `user_name`,
+  `user_role`, `logged_in_at`. Formularze zmieniające stan sesji (login, logout) mają ukryte pole `csrfToken`
+  (`$this->csrfToken()` w widoku, `isCsrfTokenValid()` w akcji). Rejestracji nie ma (konta stanowiskowe).
+- **Nie dodawaj** bez polecenia funkcji z kolejnych labów (Fetch/JSON, nagłówki bezpieczeństwa, upload, maile)
+  — zakres labu poda użytkownik.
 - Nie dodawaj frameworków ani zależności bez zgody. Małe zmiany; nie ruszaj plików niezwiązanych z zadaniem.
 
 ## Dodawanie nowej funkcji

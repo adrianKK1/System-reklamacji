@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Database;
 use App\Model\Complaint;
+use App\Model\User;
 use App\Repository\ComplaintRepository;
 use App\Validator\ComplaintValidator;
 use App\Validator\SettlementValidator;
@@ -32,6 +33,8 @@ final class ComplaintController extends StorePanelController
     /** Rejestr reklamacji z filtrami (ALP / GROM). */
     public function index(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $filters = $this->readListFilters();
         $allComplaints = $this->complaints->findAll();
         $complaints = $this->applyListFilters($allComplaints, $filters);
@@ -59,6 +62,8 @@ final class ComplaintController extends StorePanelController
     /** GET /complaints/new — formularz przyjęcia nowej reklamacji. */
     public function create(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $this->renderComplaintForm();
     }
 
@@ -68,6 +73,8 @@ final class ComplaintController extends StorePanelController
      */
     public function store(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $old = [
             'source' => $this->postString('source'),
             'customer_name' => $this->postString('customer_name'),
@@ -125,6 +132,8 @@ final class ComplaintController extends StorePanelController
     /** GET /complaints/{id}/finalize — finalizacja: wydanie towaru / rozliczenie z klientem. */
     public function finalize(int $id): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
@@ -144,6 +153,8 @@ final class ComplaintController extends StorePanelController
     /** POST /complaints/{id}/finalize — zapis rozliczenia (PRG). */
     public function settle(int $id): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
@@ -187,6 +198,8 @@ final class ComplaintController extends StorePanelController
     /** Podgląd formularza A4 do wydruku. */
     public function print(int $id): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $complaint = $this->complaints->find($id);
 
         if ($complaint === null) {
@@ -210,6 +223,8 @@ final class ComplaintController extends StorePanelController
     /** Widok mobilny: lista reklamacji dla pracownika sklepu. */
     public function mobileIndex(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $this->render('mobile/complaints', [
             'pageTitle' => 'Lista reklamacji',
             'store' => $this->repository->store(),

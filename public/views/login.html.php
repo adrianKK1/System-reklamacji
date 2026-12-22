@@ -24,6 +24,7 @@
             <p class="lead">Wybierz profil uprawnień i wprowadź kod autoryzacji personelu.</p>
 
             <form class="login-form" action="/login" method="post">
+                <input type="hidden" name="csrfToken" value="<?= $this->e($this->csrfToken()) ?>">
                 <?php if ($error !== null): ?>
                     <p class="alert alert--danger" role="alert"><?= $this->e($error) ?></p>
                 <?php endif; ?>

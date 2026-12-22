@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\User;
 use App\Validator\TaskNumberValidator;
 
 final class DefaultController extends StorePanelController
@@ -11,12 +12,16 @@ final class DefaultController extends StorePanelController
     /** Strona główna panelu sklepu: „Co dziś do zrobienia”. */
     public function index(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $this->renderToday();
     }
 
     /** POST /complaints/notify — oznaczenie zadania z listy „wrócone z magazynu” jako wykonanego (PRG). */
     public function markNotified(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $number = $this->postString('number');
         $taskNumbers = array_column($this->repository->returnedToday(), 'number');
 

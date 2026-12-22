@@ -9,7 +9,8 @@ Celem tego projektu jest utworzenie systemu obsługi reklamacji, który ma zosta
 | Metoda | Adres | Widok / akcja |
 |---|---|---|
 | GET | `/login` | Logowanie do stanowiska (sklep / rzeczoznawca / administrator) |
-| POST | `/login` | Sprawdzenie hasła i przekierowanie wg roli |
+| POST | `/login` | Sprawdzenie hasła, utworzenie sesji i przekierowanie wg roli |
+| POST | `/logout` | Wylogowanie (koniec sesji) |
 | GET | `/` | Co dziś do zrobienia – pilne terminy i powiadomienia klientów |
 | POST | `/complaints/notify` | Oznaczenie zadania „wrócone z magazynu” jako wykonanego |
 | GET | `/complaints` | Rejestr reklamacji ALP / GROM z filtrami (`q`, `from`, `to`, `per_page`, `filter`, `source`) |
@@ -147,7 +148,8 @@ Walidacja po stronie serwera działa także przy wyłączonym JavaScripcie; atry
 | `POST /shipments` | `ShipmentValidator` | `303` → `/shipments?created=1` | `422` |
 | `POST /m/sms` | `TaskNumberValidator` | `303` → `/m/sms?tab=sent&marked=…` | `400` |
 | `POST /complaints/notify` | `TaskNumberValidator` | `303` → `/?notified=…` | `400` |
-| `POST /login` | `SecurityController` | `302` → panel wg roli | `400`, `401` |
+| `POST /login` | `SecurityController` | `303` → panel wg roli | `400`, `401`, `403` (token CSRF) |
+| `POST /logout` | `SecurityController` | `303` → `/login` | `403` (token CSRF) |
 
 ### Kody odpowiedzi HTTP
 
@@ -157,6 +159,7 @@ Walidacja po stronie serwera działa także przy wyłączonym JavaScripcie; atry
 | `303` | Po udanym POST (PRG) |
 | `400` | Złe lub brakujące dane żądania (np. ukryte pole spoza listy) |
 | `401` | Błędne hasło przy logowaniu |
+| `403` | Profil bez dostępu do strony albo zły / brak tokenu CSRF |
 | `404` | Nieistniejąca trasa lub zasób (np. `/complaints/999/finalize`) |
 | `422` | Błędy walidacji formularza |
 | `500` | Nieobsłużony wyjątek — przyjazna strona błędu, szczegóły tylko w `docker compose logs php` |
@@ -174,14 +177,34 @@ Kolekcje (Postman → **Import** → wskaż plik → **Run collection**):
 
 ### Logowanie
 
-Formularz `POST /login` przyjmuje pola `profile` i `password` (Body: `x-www-form-urlencoded` lub `form-data`).
+Formularz `POST /login` przyjmuje pola `csrfToken`, `profile` i `password` (Body: `x-www-form-urlencoded` lub `form-data`).
 Konta demo (tabela `users`, skrypt `database/02-create-users.sql`): `store` / `sklep123`, `expert` / `grom123`, `admin` / `admin123`.
 
 | Przypadek | Odpowiedź |
 |---|---|
-| Poprawne dane | `302` → `/complaints`, `/expert` lub `/reports` (wg roli) |
+| Poprawne dane | `303` → `/complaints`, `/expert` lub `/reports` (wg roli) |
+| Brak / zły `csrfToken` | `403` + komunikat „Formularz wygasł…” |
 | Błędne hasło | `401` + komunikat w formularzu |
 | Brak pól / nieznany profil | `400` + komunikat w formularzu |
+
+## Sesja i dostęp (lab 9)
+
+- Sesja startuje w `public/index.php` (ciasteczko `PHPSESSID`: `HttpOnly`, `SameSite=Lax`, na HTTPS `Secure`, czas życia do zamknięcia przeglądarki).
+- Po poprawnym haśle `session_regenerate_id(true)` (ochrona przed session fixation), a w `$_SESSION` trafiają tylko
+  `user_id`, `user_name`, `user_role` i `logged_in_at`.
+- **Uwierzytelnianie** — `AppController::requireLogin()`: bez sesji → `303` na `/login`.
+- **Autoryzacja** — `AppController::requireRole(...)`: zalogowany profil spoza listy → `403`.
+
+| Trasy | Dostęp |
+|---|---|
+| `/`, `/complaints/*`, `/shipments`, `/m/complaints`, `/m/sms` | `store`, `admin` |
+| `/expert/*`, `/m/expert/{id}` | `expert`, `admin` |
+| `/reports` | każdy zalogowany |
+| `/login`, `/status/*` | publiczne (klient sprawdza status z kodu QR) |
+
+- Formularz logowania i przycisk **Wyloguj** (`POST /logout`, partial `partials/account.html.php`) mają ukryte pole `csrfToken`
+  (jeden token na sesję: `csrfToken()` / `isCsrfTokenValid()` z `hash_equals`). Wylogowanie czyści `$_SESSION`, ciasteczko i sesję na serwerze.
+- Rejestracji nie ma celowo: konta są stanowiskowe (jedno na rolę w tabeli `users`), zakłada je administrator skryptem SQL.
 
 ## Struktura projektu
 

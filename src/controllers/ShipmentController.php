@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\User;
 use App\Validator\ShipmentValidator;
 
 /**
@@ -13,12 +14,16 @@ final class ShipmentController extends StorePanelController
 {
     public function index(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $this->renderShipments();
     }
 
     /** POST /shipments — rejestracja paczki do centrali (PRG). */
     public function store(): void
     {
+        $this->requireRole(User::ROLE_STORE, User::ROLE_ADMIN);
+
         $old = [
             'customer' => $this->postString('customer'),
             'order' => $this->postString('order'),

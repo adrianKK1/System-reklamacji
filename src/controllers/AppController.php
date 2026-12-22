@@ -96,6 +96,48 @@ abstract class AppController
     }
 
     /**
+     * Uwierzytelnianie: bez aktywnej sesji → 303 na /login i koniec żądania.
+     */
+    protected function requireLogin(): void
+    {
+        if (empty($_SESSION['user_id'])) {
+            $this->redirect('/login', 303);
+            exit;
+        }
+    }
+
+    /**
+     * Autoryzacja: zalogowany, ale rola spoza listy → 403 i koniec żądania.
+     */
+    protected function requireRole(string ...$roles): void
+    {
+        $this->requireLogin();
+
+        if (!in_array($_SESSION['user_role'] ?? '', $roles, true)) {
+            http_response_code(403);
+            $this->render('forbidden', ['pageTitle' => 'Brak dostępu'], 'base');
+            exit;
+        }
+    }
+
+    /**
+     * Jeden token CSRF na sesję; widoki wstawiają go w ukryte pole csrfToken.
+     */
+    protected function csrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['csrf_token'];
+    }
+
+    protected function isCsrfTokenValid(string $token): bool
+    {
+        return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+    }
+
+    /**
      * Skrót do bezpiecznego wypisywania danych w widokach: <?= $this->e($value) ?>
      */
     protected function e(mixed $value): string

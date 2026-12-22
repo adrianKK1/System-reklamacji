@@ -14,12 +14,26 @@ use App\Routing;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
+// Sesja (lab 9): konfiguracja w jednym miejscu, przed jakimkolwiek HTML
+$isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => $isHttps,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 $routing = new Routing();
 
 // Panel sklepu ALP (widoki webowe)
 $routing->get('/', DefaultController::class, 'index');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'authenticate');
+$routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/complaints', ComplaintController::class, 'index');
 $routing->post('/complaints', ComplaintController::class, 'store');
 $routing->post('/complaints/notify', DefaultController::class, 'markNotified');

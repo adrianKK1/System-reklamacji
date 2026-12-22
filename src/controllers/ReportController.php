@@ -8,6 +8,8 @@ final class ReportController extends StorePanelController
 {
     public function index(): void
     {
+        $this->requireLogin();
+
         $periods = $this->repository->reportPeriods();
         $period = $this->queryString('period');
 
