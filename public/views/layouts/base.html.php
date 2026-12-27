@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/theme.js" defer></script>
+    <script src="/js/forms.js" defer></script>
 </head>
 <body>
 <?php $themeToggleFloating = true; require __DIR__ . '/../partials/theme-toggle.html.php'; ?>

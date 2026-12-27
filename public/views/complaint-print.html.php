@@ -46,7 +46,7 @@ if ($complaint->getDescription() !== null) {
                     </p>
                 </form>
                 <a class="btn btn--secondary" href="/complaints/<?= (int) $complaint->getId() ?>/print.pdf">Pobierz PDF</a>
-                <button class="btn btn--primary btn--lg" type="button">Drukuj formularz A4</button>
+                <button class="btn btn--primary btn--lg" type="button" data-print>Drukuj formularz A4</button>
             </div>
 
             <dl class="print-meta">

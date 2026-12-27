@@ -69,6 +69,27 @@
     }
 
     /*
+     * [data-print] — drukuje bieżącą stronę (protokół A4).
+     */
+    document.querySelectorAll('[data-print]').forEach((button) => {
+        button.addEventListener('click', () => window.print());
+    });
+
+    /*
+     * form[data-confirm] — przed wysłaniem pyta o potwierdzenie (window.confirm).
+     * „Anuluj” zatrzymuje wysyłkę. Bez JS formularz wysyła się od razu.
+     * Musi stać przed [data-submit-once], żeby anulowanie nie blokowało przycisku.
+     */
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (!window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        });
+    });
+
+    /*
      * Formularz [data-submit-once] wysyłamy tylko raz: po pierwszym submit
      * przycisk zostaje zablokowany i pokazuje [data-busy-label], a kolejne
      * kliknięcia / Enter są ignorowane — podwójne kliknięcie nie utworzy

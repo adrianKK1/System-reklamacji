@@ -29,7 +29,8 @@ $errorFallbackAnchor = 'finalize-heading';
                 <a class="modal__close" href="/complaints" aria-label="Zamknij">×</a>
             </header>
 
-            <form class="modal__form" action="/complaints/<?= (int) $complaint->getId() ?>/finalize" method="post">
+            <form class="modal__form" action="/complaints/<?= (int) $complaint->getId() ?>/finalize" method="post"
+                data-confirm="Zamknąć reklamację <?= $this->e($complaint->getNumber()) ?>? Tej operacji nie można cofnąć.">
                 <div class="modal__body">
                     <?php require __DIR__ . '/partials/form-errors.html.php'; ?>
 
