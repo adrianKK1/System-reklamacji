@@ -4133,3 +4133,50 @@ aside.callout {
         border-inline: 1px solid var(--color-border-subtle);
     }
 }
+
+/* ==========================================================================
+   17. Konta stanowisk (/admin/users)
+   ========================================================================== */
+.users-list {
+    display: grid;
+    gap: var(--space-1);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.user-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.user-row__identity {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.user-row__action {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+}
+
+.user-row__action--delete,
+.user-row__action--delete:hover {
+    color: var(--color-danger-text);
+}
+
+/* Ikona pokazuje działanie: kłódka blokuje, otwarta kłódka odblokowuje */
+.user-row[data-blocked="true"] .user-row__lock,
+.user-row[data-blocked="false"] .user-row__unlock {
+    display: none;
+}

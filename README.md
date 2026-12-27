@@ -24,6 +24,20 @@ Celem tego projektu jest utworzenie systemu obsługi reklamacji, który ma zosta
 | POST | `/shipments` | Rejestracja paczki do centrali |
 | GET | `/expert` | Panel rzeczoznawcy – magazyn Gromadzka |
 | POST | `/expert/{id}/verdict` | Zapis werdyktu rzeczoznawcy |
+| GET | `/admin/users` | Konta stanowisk – blokada i usuwanie (administrator) |
+
+### API (JSON, lab 11)
+
+| Metoda | Adres | Sukces | Błędy (`{"error": "…"}`) |
+|---|---|---|---|
+| GET | `/api/users` | `200`, `{"data": [{"id", "name", "role", "isBlocked"}]}` | `403` |
+| PATCH | `/api/users/{id}/block` (body `{"isBlocked": true}`) | `200`, `{"data": {"id", "isBlocked"}}` | `400` zły JSON, `403`, `404`, `422` zły typ pola / własne konto |
+| DELETE | `/api/users/{id}` | `204` bez treści | `403`, `404`, `422` własne konto |
+
+- Wszystkie endpointy wymagają sesji administratora; PATCH i DELETE także nagłówka `X-CSRF-Token`.
+- Widok `/admin/users` to szkielet; listę pobiera i zmienia `public/js/users.js` (`fetch()`), dopiero po odpowiedzi serwera.
+- Blokada działa przy logowaniu (`403`). Otwarta już sesja zablokowanego lub usuniętego konta działa do wylogowania.
+- Usunięte konto przywraca się skryptem SQL: `INSERT` z odpowiednim wierszem z `database/02-create-users.sql`.
 
 ### Widoki mobilne
 
@@ -58,9 +72,10 @@ docker compose up --build -d
 docker compose exec php composer install
 docker compose ps           # usługa db powinna mieć status "healthy"
 
-# tylko przy pierwszym uruchomieniu (pusty wolumen pg-data) — tabele reklamacji i kont, po kolei:
+# tylko raz, po kolei (na istniejącej bazie uruchom tylko brakujące skrypty):
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/01-create-complaints.sql
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/02-create-users.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/03-add-users-is-blocked.sql
 ```
 
 Aplikacja: http://localhost:8080
@@ -79,7 +94,8 @@ IDE nasłuchuje na porcie `9003`; mapowanie ścieżek: katalog projektu → `/ap
 ## Baza danych (PostgreSQL)
 
 Reklamacje są zapisywane w tabeli `complaints`, konta stanowisk w `users`. Model danych i diagram ERD: [docs/erd.md](docs/erd.md),
-skrypty: [database/01-create-complaints.sql](database/01-create-complaints.sql), [database/02-create-users.sql](database/02-create-users.sql).
+skrypty: [database/01-create-complaints.sql](database/01-create-complaints.sql), [database/02-create-users.sql](database/02-create-users.sql),
+[database/03-add-users-is-blocked.sql](database/03-add-users-is-blocked.sql).
 
 ```text
 przeglądarka → public/index.php → Routing → ComplaintController / ExpertController
@@ -93,8 +109,8 @@ przeglądarka → public/index.php → Routing → ComplaintController / ExpertC
 | Połączenie | `src/Database.php` | `connect()` → PDO (`ERRMODE_EXCEPTION`, `FETCH_ASSOC`, `EMULATE_PREPARES = false`); błąd → ogólny `RuntimeException`, szczegóły tylko w logu |
 | Model | `src/models/Complaint.php` | dane reklamacji, numer protokołu `ALP/2026/001` (z id), termin 14 dni, przejścia statusów |
 | Repozytorium | `src/repositories/ComplaintRepository.php` | cały SQL: `findAll`, `find`, `findByStatus`, `nextId`, `save` (`INSERT … RETURNING`), `update`, `delete` |
-| Model | `src/models/User.php` | konto stanowiska: id, nazwa, rola (walidowana w konstruktorze), hash hasła |
-| Repozytorium | `src/repositories/UserRepository.php` | `findByRole` (logowanie); implementuje `UserRepositoryInterface` |
+| Model | `src/models/User.php` | konto stanowiska: id, nazwa, rola (walidowana w konstruktorze), hash hasła, blokada |
+| Repozytorium | `src/repositories/UserRepository.php` | `findByRole` (logowanie; `UserRepositoryInterface`), `findAllForAdmin`, `setBlocked`, `delete` (API) |
 
 Mapowanie wiersz → obiekt (lab 8): `PDO::FETCH_ASSOC` + ręczne `mapRowToComplaint()` / `mapRowToUser()`.
 Nie używamy `FETCH_CLASS`, bo omija konstruktor (w nim model sprawdza dane) i wymaga nazw pól równych nazwom kolumn.
@@ -159,7 +175,7 @@ Walidacja po stronie serwera działa także przy wyłączonym JavaScripcie; atry
 | `303` | Po udanym POST (PRG) |
 | `400` | Złe lub brakujące dane żądania (np. ukryte pole spoza listy) |
 | `401` | Błędne hasło przy logowaniu |
-| `403` | Profil bez dostępu do strony albo zły / brak tokenu CSRF |
+| `403` | Profil bez dostępu do strony, zablokowane konto albo zły / brak tokenu CSRF |
 | `404` | Nieistniejąca trasa lub zasób (np. `/complaints/999/finalize`) |
 | `422` | Błędy walidacji formularza |
 | `500` | Nieobsłużony wyjątek — przyjazna strona błędu, szczegóły tylko w `docker compose logs php` |
@@ -173,7 +189,9 @@ Kolekcje (Postman → **Import** → wskaż plik → **Run collection**):
 - [`docs/postman/logowanie.postman_collection.json`](docs/postman/logowanie.postman_collection.json) — `POST /login`,
 - [`docs/postman/formularze.postman_collection.json`](docs/postman/formularze.postman_collection.json) — `POST /complaints`
   (poprawne dane → `303`, brak pól / zły e-mail / zły telefon / przelew bez konta → `422`, escapowanie XSS),
-  finalizacja (`303` / `422` / `404`) i werdykt rzeczoznawcy (`422`).
+  finalizacja (`303` / `422` / `404`) i werdykt rzeczoznawcy (`422`),
+- [`docs/postman/api-users.postman_collection.json`](docs/postman/api-users.postman_collection.json) — API kont
+  (`200` / `400` / `403` / `404` / `422`; nie usuwa żadnego konta).
 
 ### Logowanie
 
@@ -185,6 +203,7 @@ Konta demo (tabela `users`, skrypt `database/02-create-users.sql`): `store` / `s
 | Poprawne dane | `303` → `/complaints`, `/expert` lub `/reports` (wg roli) |
 | Brak / zły `csrfToken` | `403` + komunikat „Formularz wygasł…” |
 | Błędne hasło | `401` + komunikat w formularzu |
+| Zablokowane konto | `403` + komunikat w formularzu |
 | Brak pól / nieznany profil | `400` + komunikat w formularzu |
 
 ## Sesja i dostęp (lab 9)
@@ -200,6 +219,7 @@ Konta demo (tabela `users`, skrypt `database/02-create-users.sql`): `store` / `s
 | `/`, `/complaints/*`, `/shipments`, `/m/complaints`, `/m/sms` | `store`, `admin` |
 | `/expert/*`, `/m/expert/{id}` | `expert`, `admin` |
 | `/reports` | każdy zalogowany |
+| `/admin/users`, `/api/users/*` | `admin` (API bez sesji: `403` JSON, nie `303`) |
 | `/login`, `/status/*` | publiczne (klient sprawdza status z kodu QR) |
 
 - Formularz logowania i przycisk **Wyloguj** (`POST /logout`, partial `partials/account.html.php`) mają ukryte pole `csrfToken`

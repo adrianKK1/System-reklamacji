@@ -19,11 +19,12 @@ final class User
     private string $name;
     private string $role;
     private string $passwordHash;
+    private bool $isBlocked;
 
     /**
      * @param string $passwordHash hash utworzony przez password_hash(), nigdy jawne hasło
      */
-    public function __construct(int $id, string $name, string $role, string $passwordHash)
+    public function __construct(int $id, string $name, string $role, string $passwordHash, bool $isBlocked)
     {
         if (!self::isValidRole($role)) {
             throw new \InvalidArgumentException('Nieznana rola: ' . $role);
@@ -33,6 +34,7 @@ final class User
         $this->name = $name;
         $this->role = $role;
         $this->passwordHash = $passwordHash;
+        $this->isBlocked = $isBlocked;
     }
 
     /**
@@ -66,6 +68,11 @@ final class User
     public function getPasswordHash(): string
     {
         return $this->passwordHash;
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->isBlocked;
     }
 
     public function hasRole(string $role): bool

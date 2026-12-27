@@ -46,6 +46,24 @@ abstract class AppController
     }
 
     /**
+     * Odpowiedź API: kod, nagłówek i JSON; kończy żądanie.
+     */
+    protected function json(array $payload, int $statusCode = 200): never
+    {
+        $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        http_response_code($statusCode);
+        header('Content-Type: application/json; charset=utf-8');
+        echo $body;
+        exit;
+    }
+
+    protected function noContent(): never
+    {
+        http_response_code(204);
+        exit;
+    }
+
+    /**
      * Pole tekstowe z $_POST. Brak pola lub inny typ (np. tablica) → pusty string.
      */
     protected function postString(string $key): string

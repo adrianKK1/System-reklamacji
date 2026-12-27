@@ -1,4 +1,4 @@
-# Model danych (lab 7–8)
+# Model danych (lab 7–11)
 
 ## Od wymagania do tabeli
 
@@ -43,6 +43,7 @@ Konta stanowisk (lab 8) — tabela `users`, jedno konto na profil logowania:
 | role | VARCHAR(20) | NOT NULL, UNIQUE, CHECK | profil logowania: `store`, `expert`, `admin` |
 | password_hash | VARCHAR(255) | NOT NULL | hash z `password_hash()`, nigdy jawne hasło |
 | created_at | TIMESTAMPTZ | NOT NULL, domyślnie teraz | utworzenie konta |
+| is_blocked | BOOLEAN | NOT NULL, domyślnie `FALSE` | blokada logowania (lab 11) |
 
 Wartości wyliczane (numer protokołu, termin 14 dni, liczba pozostałych dni) nie są przechowywane —
 oblicza je model `App\Model\Complaint`, więc nie mogą się „rozjechać” z danymi.
@@ -88,6 +89,7 @@ oblicza je model `App\Model\Complaint`, więc nie mogą się „rozjechać” z 
 │ UQ role              VARCHAR(20)   NOT NULL  │
 │    password_hash     VARCHAR(255)  NOT NULL  │
 │    created_at        TIMESTAMPTZ   NOT NULL  │
+│    is_blocked        BOOLEAN       NOT NULL  │
 └──────────────────────────────────────────────┘
 ```
 

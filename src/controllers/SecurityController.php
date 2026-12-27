@@ -71,6 +71,13 @@ final class SecurityController extends AppController
             return;
         }
 
+        // Dopiero po poprawnym haśle — nie zdradzamy stanu konta osobie bez hasła
+        if ($user->isBlocked()) {
+            http_response_code(403);
+            $this->renderLogin('Konto tego stanowiska jest zablokowane.', $profile);
+            return;
+        }
+
         // Nowy identyfikator po zmianie poziomu zaufania (session fixation); w sesji tylko id i podstawowe dane
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user->getId();
