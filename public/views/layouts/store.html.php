@@ -7,6 +7,9 @@ $navItems = [
     'shipments' => ['href' => '/shipments', 'label' => 'Paczki do centrali'],
     'reports' => ['href' => '/reports', 'label' => 'Statystyki i raporty'],
 ];
+if (($_SESSION['user_role'] ?? '') === \App\Model\User::ROLE_ADMIN) {
+    $navItems['users'] = ['href' => '/admin/users', 'label' => 'Konta stanowisk'];
+}
 $storeLocation = $store['city'] . ' ' . $store['street'] . ' (' . $store['code'] . ')';
 ?>
 <!doctype html>
@@ -22,6 +25,9 @@ $storeLocation = $store['city'] . ' ' . $store['street'] . ' (' . $store['code']
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/theme.js" defer></script>
     <script src="/js/forms.js" defer></script>
+<?php foreach ($scripts ?? [] as $script): ?>
+    <script src="<?= $this->e($script) ?>" defer></script>
+<?php endforeach; ?>
 </head>
 <body class="app">
     <a class="skip-link" href="#main">Przejdź do treści</a>

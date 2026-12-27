@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controller\AdminController;
 use App\Controller\ComplaintController;
 use App\Controller\CustomerController;
 use App\Controller\DefaultController;
@@ -10,6 +11,7 @@ use App\Controller\NotificationController;
 use App\Controller\ReportController;
 use App\Controller\SecurityController;
 use App\Controller\ShipmentController;
+use App\Controller\UserApiController;
 use App\Routing;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -48,6 +50,12 @@ $routing->post('/shipments', ShipmentController::class, 'store');
 // Panel rzeczoznawcy GROM (widok webowy)
 $routing->get('/expert', ExpertController::class, 'index');
 $routing->post('/expert/{id}/verdict', ExpertController::class, 'storeVerdict');
+
+// Panel administratora i API kont (lab 11)
+$routing->get('/admin/users', AdminController::class, 'users');
+$routing->get('/api/users', UserApiController::class, 'index');
+$routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
+$routing->delete('/api/users/{id}', UserApiController::class, 'delete');
 
 // Widoki mobilne
 $routing->get('/m/complaints', ComplaintController::class, 'mobileIndex');
