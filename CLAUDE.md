@@ -25,6 +25,10 @@ Trasy (definicje w `public/index.php`):
 | GET/POST | `/shipments` | `ShipmentController::index` / `store` |
 | GET | `/expert` | `ExpertController::index` |
 | POST | `/expert/{id}/verdict` | `ExpertController::storeVerdict` |
+| GET | `/admin/users` | `AdminController::users` |
+| GET | `/api/users` | `UserApiController::index` |
+| PATCH | `/api/users/{id}/block` | `UserApiController::block` |
+| DELETE | `/api/users/{id}` | `UserApiController::delete` |
 | GET | `/m/complaints` | `ComplaintController::mobileIndex` |
 | GET/POST | `/m/sms` | `NotificationController::sms` / `markSent` |
 | GET/POST | `/m/expert/{id}` | `ExpertController::mobileVerdict` / `storeMobileVerdict` |
@@ -42,18 +46,19 @@ Trasy (definicje w `public/index.php`):
 ```
 public/
   index.php                 # front controller: trasy + globalna obsługa wyjątków (500)
-  css/style.css             # jeden arkusz: tokeny (:root / [data-theme="light"]), komponenty BEM, sekcje 1–16
+  css/style.css             # jeden arkusz: tokeny (:root / [data-theme="light"]), komponenty BEM, sekcje 1–17
   js/theme.js, js/forms.js  # przełącznik motywu; pole "Inna osoba…" i opcjonalny opis usterki
+  js/users.js               # panel /admin/users: fetch() do /api/users (ładowany przez $scripts w layoucie store)
   views/                    # szablony *.html.php (renderowane przez AppController::render)
     layouts/                # store (panel sklepu z menu), expert (panel GROM), base (bez nawigacji)
     partials/               # theme-init, theme-toggle, form-errors (podsumowanie błędów formularza)
     mobile/                 # widoki telefonu (/m/*, /status/*)
     error.html.php          # strona 500, not-found.html.php — strona 404
 config.php                  # stałe DB_* z getenv() (zmienne kontenera php), domyślne jak w compose
-database/                   # skrypty schematu: 01-create-complaints.sql, 02-create-users.sql (uruchamiane ręcznie, po kolei)
+database/                   # skrypty schematu: 01-create-complaints.sql, 02-create-users.sql, 03-add-users-is-blocked.sql (uruchamiane ręcznie, po kolei)
 src/
   Database.php              # App\Database: connect() → PDO (wyjątki, FETCH_ASSOC, natywne prepared statements)
-  Routing.php               # App\Routing: get()/post(), parametry {id} → int (nazwany argument $id)
+  Routing.php               # App\Routing: get()/post()/patch()/delete(), parametry {id} → int (nazwany argument $id)
   controllers/              # App\Controller: AppController (bazowy), StorePanelController (layout store), …
   models/Complaint.php      # App\Model\Complaint: dane reklamacji + reguły (numer, termin 14 dni, statusy)
   models/User.php           # App\Model\User: konto stanowiska (stałe ról, hash hasła)
@@ -123,7 +128,9 @@ POST → zebranie $old (postString/postArray) → $errors = (new XValidator(...)
   (lub `requireLogin()`), bez sesji 303 → `/login`, zła rola 403 (`forbidden.html.php`). W sesji tylko `user_id`, `user_name`,
   `user_role`, `logged_in_at`. Formularze zmieniające stan sesji (login, logout) mają ukryte pole `csrfToken`
   (`$this->csrfToken()` w widoku, `isCsrfTokenValid()` w akcji). Rejestracji nie ma (konta stanowiskowe).
-- **Nie dodawaj** bez polecenia funkcji z kolejnych labów (Fetch/JSON, nagłówki bezpieczeństwa, upload, maile)
+- **API (lab 11)**: `UserApiController` odpowiada przez `$this->json([...], kod)` / `noContent()` (oba kończą żądanie); błąd to
+  `{"error": "…"}`. Zamiast `requireRole()` — 403 w JSON; PATCH/DELETE wymagają nagłówka `X-CSRF-Token`.
+- **Nie dodawaj** bez polecenia funkcji z kolejnych labów (nagłówki bezpieczeństwa, upload, maile)
   — zakres labu poda użytkownik.
 - Nie dodawaj frameworków ani zależności bez zgody. Małe zmiany; nie ruszaj plików niezwiązanych z zadaniem.
 
